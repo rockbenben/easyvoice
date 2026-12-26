@@ -93,7 +93,7 @@ Vite 开发服务器代理 `/api`。生产环境将 `frontend/dist` 挂载到根
 `build.ps1` 先从锁文件安装依赖并构建生产前端，再用 conda-pack 打包 Python 运行环境。步骤见 [DEVELOPMENT.md](../DEVELOPMENT.md)。
 
 - **两个变体**：完整大包（内置 0.6B 权重，~4.6GB，超 GitHub 单文件 2GB 上限需分卷）；CPU 精简包 `-Variant cpu`（不含 CUDA 与权重，~0.5GB，模型首启在工具内下载）。
-- **随包工具与校验**：固化打包 FFmpeg 9.0.2（包含 `ffmpeg.exe` 与 `ffprobe.exe`，严格校验 SHA-256 哈希），并附带对应 GPLv3 许可证与源代码获取声明。
+- **随包工具与校验**：固化打包 FFmpeg 9.1（包含 `ffmpeg.exe` 与 `ffprobe.exe`，严格校验 SHA-256 哈希），并附带对应 GPLv3 许可证与源代码获取声明。
 - **打包安全防御**：`build.ps1` 内置 `Assert-DistPath` 与 `Remove-DistTree`，严禁跨出 `dist/` 目录清理，并阻断 Windows 目录联接（ReparsePoint/Junction）遍历风险。脚本严格保持 ASCII 字符集，兼容 Windows PowerShell 5.1。
 - **运行时环境隔离**：`Start EasyVoice.bat` 启动时显式传递 `-E -s` 参数，并将 `Library\bin` 注入 PATH，确保嵌入式运行时不受宿主机外部环境变量或 user site-packages 污染。
 - **`-Version` 必须显式传**：它决定 `dist/easyvoice-<Ver>-cuda-win-x64/`（或 `-cpu-win-x64/`）与同名 zip 的名字，默认值写死在 param 块里、不跟着 Release 走。漏传会产出与上一版同名的目录并覆盖它，故预检阶段会 `Write-Warning`。

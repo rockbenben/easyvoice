@@ -7,7 +7,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from app import config
+from app import __version__, config
 from app.routes import general, speech, subtitles, voices
 from app.routes.common import generation_error
 from app.sessions import MissingProject, PageBusy, Sessions
@@ -17,7 +17,7 @@ log = logging.getLogger(__name__)
 
 
 def create_app(on_exit=None):
-    app = FastAPI(title="EasyVoice", docs_url=None, redoc_url=None)
+    app = FastAPI(title="EasyVoice", version=__version__, docs_url=None, redoc_url=None)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver"])
     app.state.sessions = Sessions()
     app.state.on_exit = on_exit

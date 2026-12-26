@@ -160,7 +160,7 @@ def test_build_allows_cleanup_strictly_inside_dist(tmp_path, run_build_phase):
 
 @pytest.mark.parametrize("case", ["verified cache", "corrupt cache", "corrupt download"])
 def test_ffmpeg_stage_only_uses_verified_versioned_archive(tmp_path, run_build_phase, case):
-    version = "9.0.2"
+    version = "9.1"
     name = f"ffmpeg-{version}-essentials_build"
     valid_zip = tmp_path / "valid.zip"
     with ZipFile(valid_zip, "w") as archive:
@@ -186,14 +186,14 @@ def test_ffmpeg_stage_only_uses_verified_versioned_archive(tmp_path, run_build_p
 function Invoke-WebRequest {
   param($Uri, $OutFile, [switch]$UseBasicParsing, $TimeoutSec)
   if ($env:EASYVOICE_CASE -eq 'verified cache') { throw 'Unexpected network access' }
-  $expected = 'https://github.com/GyanD/codexffmpeg/releases/download/9.0.2/ffmpeg-9.0.2-essentials_build.zip'
+  $expected = 'https://github.com/GyanD/codexffmpeg/releases/download/9.1/ffmpeg-9.1-essentials_build.zip'
   if ($Uri -ne $expected) { throw "Unexpected FFmpeg URL: $Uri" }
   Copy-Item -LiteralPath $env:EASYVOICE_DOWNLOAD -Destination $OutFile -Force
 }
 if ($env:EASYVOICE_CASE -eq 'corrupt download') {
   function Expand-Archive { throw 'Unverified archive reached extraction' }
 }
-Install-BundledFfmpeg (Join-Path $Dist 'stage/ffmpeg') (Join-Path $Dist '_cache') '9.0.2' $env:EASYVOICE_HASH
+Install-BundledFfmpeg (Join-Path $Dist 'stage/ffmpeg') (Join-Path $Dist '_cache') '9.1' $env:EASYVOICE_HASH
 """, EASYVOICE_CASE=case, EASYVOICE_HASH=digest,
        EASYVOICE_DOWNLOAD=str(bad_zip if case == "corrupt download" else valid_zip))
 

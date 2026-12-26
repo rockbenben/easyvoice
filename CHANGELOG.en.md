@@ -6,35 +6,26 @@ Full notes for each release are on [Releases](../../releases).
 
 ## Unreleased
 
-- Fixed portable runtime initialization when the host has conflicting Python environment variables.
+## v1.3.0
 
-- EasyVoice now starts and lets you switch languages and adjust reading settings when browser storage is blocked. Connection errors follow the interface language.
+### Reading and voices
 
-- Built-in Ant Design controls and messages now follow the selected interface language.
+- Edit text, audition voices, adjust speed and apply presets in one workspace. Press `Ctrl+Enter` to generate speech. The layout adapts to narrow screens and follows the system dark theme.
+- Recording or uploading a voice selects it automatically. Preview, rename and reorder voices by dragging or using the keyboard. Changes appear in both reading and dubbing.
+- Long passages and subtitle batches reuse voice features. Output names include the voice and a text excerpt. Speed changes keep only the finished audio.
 
-- Modernized the web UI and accessibility: added system-synced dark mode, top-layer keyboard-dismissible status toasts, pointer and keyboard drag-and-drop voice reordering, container-responsive stacked subtitle tables on narrow screens, keyboard/touch-accessible parameter hints, smooth `<details>` expansion, semantic landmarks, form Enter submission, focus rings, and Forced Colors Mode support.
-- Rebuilt the reader, subtitle editor and voice library with Ant Design. Scripts and presets sit together, with voice previews and playback settings alongside them on wide screens.
-- Switching interface languages before reloading now preserves the subtitle project. Bundle checks verify the subtitle encoding detector and decoding results.
+### Subtitle dubbing
 
-- Reloading the same tab restores the subtitle project, saved edits, voice assignments, generated audio and export links. Projects expire after 24 hours of inactivity or a server restart. Unsaved drafts and the selected video are not restored.
-- Missing or empty model files no longer count as a complete download.
+- Detect common East Asian and Western subtitle encodings, handle compact SRT and VTT files, and improve large subtitle imports. Ambiguous files prompt you to save as UTF-8.
+- Import FunASR Subtitle speaker labels such as `[spk0]` and renamed speakers. Batch generation and individual retakes automatically assemble the audio. Export matching `_dub.wav` and `_dub.srt` files or dub the original video.
+- Reload the same tab to restore saved edits, voice assignments, results and export links. Projects expire after a server restart or 24 hours of inactivity. Re-enter unsaved drafts and reselect the source video.
 
-### Changed
+### Upgrading and downloading
 
-- Recognize `[spk0]` and renamed speakers in SRT and VTT from funasr-subtitle. Empty edits are rejected, and blank lines no longer truncate dialogue in exported SRT.
-
-- Migrated the local interface to FastAPI and React with TypeScript and Vite. The Windows bundle still opens with a double-click and requires no Node.js installation. Existing voices and presets carry over. Browser preferences need to be set once after upgrading from Gradio.
-- Read Aloud fits above the fold with a balanced left script stage (one-click starter phrases, `Ctrl+Enter` generation shortcut, in-place language dropdown, live char/duration bar, and progressive audio player) and a right tactile console showing voice cards with instant `▶` audition, style, speed, GPU quality tier, and preset chips with inline save/delete directly — keeping only low-frequency sampling parameters inside the collapsed "Advanced parameters" drawer.
-- Voices provides side-by-side voice cloning (auto-selecting newly saved voices), drag-and-drop reordering via the `⠿` handle with atomic persistence, and instant zero-latency `▶` row audition matching Read Aloud (no bulky waveform expansion), along with refined upload layout, clean inline rename styling, and synced updates to Read Aloud voice cards and Subtitle Dub speaker selectors.
-- Subtitle Dub auto-parses uploaded files while keeping the file bar pinned at the top with its filename and native `×` clear-to-reset control, expanding language, quality, and speaker-prefix settings directly below (removing the duplicate voice dropdown and preserving speaker assignments on language changes); "Generate all" and single-line "Save & Re-roll" automatically assemble and display the playable full WAV and aligned SRT right away alongside an open video-mux panel.
-- Auto-detect and decode non-UTF-8 subtitle encodings on import (Windows-1252 / ISO-8859-1, GBK / GB18030, Big5, Shift_JIS, CP949, Windows-1251, BOM-less UTF-16, UTF-32 with BOM, plus long ASCII heads and stray NULs) and hardened SRT/VTT parsing (compact SRT without blank lines, VTT `NOTE`/`STYLE` blocks, inline formatting tag stripping, bare-second and no-ms timecodes), while still rejecting unrecognizable/binary files clearly instead of silently outputting mojibake.
-- Large subtitle projects use a scrollable table. Low-confidence MacRoman guesses for ambiguous GBK subtitles now prompt conversion to UTF-8.
-- Kept GitHub and all More apps footer links visible with quieter, low-contrast styling.
-- Cached Qwen3-TTS voice-clone prompts via `create_voice_clone_prompt` (LRU keyed by model and reference file metadata) to avoid re-extracting speaker features across long-text chunks and subtitle batches.
-- Improved output file naming and layout: Read Aloud writes `<voice>_<text_excerpt>.wav` (speed adjustment replaces in place without leaving `_spd` or duplicate copies), Subtitle Dub derives paired `<subtitle>_dub.wav`/`.srt`, video muxing derives `<video>_dub.mp4`, duplicates increment cleanly with ` (2)`, and per-cue caches live under `outputs/_cache/<project_id>/cue_001.wav`.
-- Standardized Windows bundle and GitHub Actions release asset filenames to `easyvoice-<version>-cpu-win-x64.zip`, 3-digit split volumes `easyvoice-<version>-cuda-win-x64.zip.001` with prefix-matched `easyvoice-<version>-cuda-win-x64-merge.bat`, and `SHA256SUMS-cpu.txt` / `SHA256SUMS-cuda.txt`.
-- Added a Windows single-instance named mutex and running-tab reuse so double-clicking the launcher again opens the already-running page instead of loading a duplicate multi-GB model; added `EASYVOICE_PORT` override for the preferred listen port.
-- Hardened CUDA detection with a one-time tiny-tensor kernel probe + `synchronize()`, automatic fallback to CPU (0.6B) on `no kernel image` / `invalid device function` errors at probe or inference time, and `EASYVOICE_FORCE_CPU=1` for troubleshooting.
+- The new FastAPI, React/Vite and Ant Design interface supports Simplified Chinese, Traditional Chinese and English, including built-in controls and connection errors. Portable builds need no Node.js. Existing voices and presets remain available. Reapply browser preferences once after upgrading from Gradio.
+- Launching again opens the existing Windows instance. Fixed startup with conflicting Python settings, blocked browser storage and incomplete model caches. Incompatible GPUs fall back to CPU.
+- Both packages include SHA-256-verified FFmpeg and ffprobe 9.1 and test subtitle decoding with bundled `chardet 5.2.0`.
+- The CPU ZIP downloads the model on first launch. The CUDA build includes the 0.6B model. Put all numbered volumes and the matching `-merge.bat` together and run the script to extract. Launch either edition with `Start EasyVoice.bat`.
 
 ## v1.2.0
 

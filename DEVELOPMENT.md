@@ -103,8 +103,8 @@ easyvoice/
 打包前，在对应环境中用 `python -s -m pip install --no-user -r requirements.txt` 补齐依赖。构建会用 `-E -s` 检查源环境和解包后的运行时（忽略外部 Python 环境变量与用户级包目录）。
 
 ```powershell
-pwsh -File build.ps1 -Version v1.1.2                  # 完整大包：GPU/CPU 自适应、内置模型（约 5 GiB）
-pwsh -File build.ps1 -Version v1.1.2 -Variant cpu     # CPU 精简包：无 CUDA、不含模型（约 0.5GB；模型首启在工具内下载）
+pwsh -File build.ps1 -Version v1.3.0                  # 完整大包：GPU/CPU 自适应、内置模型（约 5 GiB）
+pwsh -File build.ps1 -Version v1.3.0 -Variant cpu     # CPU 精简包：无 CUDA、不含模型（约 0.5GB；模型首启在工具内下载）
 ```
 
 > ⚠️ **`-Version` 每次发版都要显式传**：默认值写死在 `build.ps1` 的 param 块里，不跟着 Release 走。漏传会产出与上一版同名的目录和 zip，直接覆盖 `dist/` 里的上一版产物，并发出版本号标错的分发包。

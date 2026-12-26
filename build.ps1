@@ -21,14 +21,14 @@
    dist\easyvoice-<Ver>-<Arch>.zip <- archive (for hosting / distribution)
 
  Usage (from the project root, in PowerShell 7 on the base env):
-     pwsh -File build.ps1 -Version v1.1.2
+     pwsh -File build.ps1 -Version v1.3.0
    -Version names the output directory and zip, and MUST be passed explicitly
    when cutting a release: the default below is hardcoded, so omitting it
    produces a directory / zip named after the previous version and overwrites
    that build in dist\.
    Other optional parameters (defaults in the param block below):
-     pwsh -File build.ps1 -Version v1.1.2 -EnvName easyvoice -CondaRoot D:\miniconda3
-     pwsh -File build.ps1 -Version v1.1.2 -Variant cpu   # easyvoice-cpu env, no CUDA, no bundled model
+     pwsh -File build.ps1 -Version v1.3.0 -EnvName easyvoice -CondaRoot D:\miniconda3
+     pwsh -File build.ps1 -Version v1.3.0 -Variant cpu   # easyvoice-cpu env, no CUDA, no bundled model
      -ModelId selects the model id packed into the full bundle (default Qwen/Qwen3-TTS-12Hz-0.6B-Base).
      -ArchiveOnly keeps only the ZIP; CI uses it before verifying a fresh extraction.
 
@@ -329,9 +329,9 @@ Ok "voices/ presets/ outputs/ created"
 # ---- 6.5 FFmpeg tools (needed for speed control and video export) -------------
 Step "6.5" "Prepare ffmpeg and ffprobe"
 $ffDir = Join-Path $Stage "ffmpeg"
-# https://github.com/GyanD/codexffmpeg/releases/tag/9.0.2 (Essentials ZIP digest)
-$ffmpegVersion = "9.0.2"
-$ffmpegSha256 = "60f467265b1e312373dbcd92200c2618a74850f98d3d078e94296bb3fa2047ba"
+# https://github.com/GyanD/codexffmpeg/releases/tag/9.1 (Essentials ZIP digest)
+$ffmpegVersion = "9.1"
+$ffmpegSha256 = "b9bbbb3acece000cbeec994f856649354e52c773807841e78908374b24d658fd"
 Install-BundledFfmpeg $ffDir $CacheDir $ffmpegVersion $ffmpegSha256
 Ok "ffmpeg and ffprobe $ffmpegVersion and their GPLv3 license bundled"
 
