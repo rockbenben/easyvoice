@@ -6,6 +6,9 @@ Full notes for each release are on [Releases](../../releases).
 
 ## Unreleased
 
+- Rebuilt the reader, subtitle editor and voice library with Ant Design. Scripts and presets sit together, with voice previews and playback settings alongside them on wide screens.
+- Switching interface languages before reloading now preserves the subtitle project. Bundle checks verify the subtitle encoding detector and decoding results.
+
 - Reloading the same tab restores the subtitle project, saved edits, voice assignments, generated audio and export links. Projects expire after 24 hours of inactivity or a server restart. Unsaved drafts and the selected video are not restored.
 - Missing or empty model files no longer count as a complete download.
 

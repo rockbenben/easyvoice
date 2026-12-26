@@ -146,3 +146,23 @@ def test_publish_only_opens_verified_ci_draft(release, changelogs, assets, monke
         else:
             assert calls[-1] == ("release", "edit", TAG, "--draft=false", "--verify-tag")
     assert any(call[:2] == ("release", "create") for call in calls) == (scenario == "new")
+
+
+def test_packed_subtitle_detector_must_match_pin_and_runtime(monkeypatch, tmp_path):
+    import chardet
+    import sys
+
+    script = ROOT / "packaging/check_encoding.py"
+    spec = importlib.util.spec_from_file_location("check_encoding", script)
+    checker = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(checker)
+    monkeypatch.setattr(sys, "path", sys.path.copy())
+    # Use the detector's own prefix here, since CI can install into a user site.
+    monkeypatch.setattr(sys, "prefix", str(Path(chardet.__file__).parent.parent))
+    checker.check(ROOT)
+    monkeypatch.setattr(chardet, "__file__", str(tmp_path / "chardet.py"))
+    with pytest.raises(RuntimeError, match="External chardet"):
+        checker.check(ROOT)
+    monkeypatch.setattr(chardet, "__version__", "0.0.0")
+    with pytest.raises(RuntimeError, match="Unexpected chardet"):
+        checker.check(ROOT)

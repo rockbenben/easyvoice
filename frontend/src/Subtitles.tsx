@@ -1,3 +1,4 @@
+import { Button, Input, Checkbox, Select, ConfigProvider } from "antd";
 import { useEffect, useState } from "react";
 import {
   subtitles,
@@ -119,7 +120,8 @@ export function Subtitles() {
             onPick={(f) => parse(f, detect)}
           />
           {file && (
-            <button
+            <Button
+              type="link"
               className="link"
               onClick={() =>
                 run(async () => {
@@ -133,18 +135,17 @@ export function Subtitles() {
               }
             >
               × {t("edit.cancel")}
-            </button>
+            </Button>
           )}
-          <label title={t("sub.detect_speakers_info")}>
-            <input
-              type="checkbox"
-              checked={detect}
-              onChange={(e) =>
-                file ? parse(file, e.target.checked) : toggle(e.target.checked)
-              }
-            />
+          <Checkbox
+            title={t("sub.detect_speakers_info")}
+            checked={detect}
+            onChange={(e) =>
+              file ? parse(file, e.target.checked) : toggle(e.target.checked)
+            }
+          >
             {t("sub.detect_speakers")}
-          </label>
+          </Checkbox>
           <div className="row">
             <h3>{t("field.lang")}</h3>
             <Language
@@ -163,25 +164,21 @@ export function Subtitles() {
               ? roles.map((s) => (
                   <label key={s}>
                     {speaker(s)}
-                    <select
-                      value={project!.speakers[s]}
-                      onChange={(e) =>
-                        change(() => subtitles.role(s, e.target.value))
+                    <Select
+                      className="role-voice"
+                      aria-label={speaker(s)}
+                      value={
+                        data.voices.some((v) => v.id === project!.speakers[s])
+                          ? project!.speakers[s]
+                          : undefined
                       }
-                    >
-                      {!data.voices.some(
-                        (v) => v.id === project!.speakers[s],
-                      ) && (
-                        <option value={project!.speakers[s]}>
-                          {t("err.need_voice")}
-                        </option>
-                      )}
-                      {data.voices.map((v) => (
-                        <option key={v.id} value={v.id}>
-                          {label(v.name)}
-                        </option>
-                      ))}
-                    </select>
+                      placeholder={t("err.need_voice")}
+                      onChange={(id) => change(() => subtitles.role(s, id))}
+                      options={data.voices.map((v) => ({
+                        value: v.id,
+                        label: label(v.name),
+                      }))}
+                    />
                   </label>
                 ))
               : data.voices.map((v) => <VoiceRow key={v.id} voice={v} />)}
@@ -246,29 +243,26 @@ export function Subtitles() {
                   <h3>
                     {t("sub.edit_title")} · {draft.idx + 1}
                   </h3>
-                  <textarea
+                  <Input.TextArea
                     value={draft.text}
                     onChange={(e) => edit({ ...draft, text: e.target.value })}
                   />
                   <div className="row">
-                    <select
+                    <Select
                       value={draft.speaker}
-                      onChange={(e) =>
-                        edit({ ...draft, speaker: e.target.value })
-                      }
-                    >
-                      {roles.map((s) => (
-                        <option key={s} value={s}>
-                          {speaker(s)}
-                        </option>
-                      ))}
-                    </select>
-                    <button
+                      onChange={(speaker) => edit({ ...draft, speaker })}
+                      options={roles.map((s) => ({
+                        value: s,
+                        label: speaker(s),
+                      }))}
+                    />
+
+                    <Button
                       onClick={() => change(() => subtitles.edit(draft), true)}
                     >
                       {t("sub.save_only")}
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       onClick={() =>
                         change(
                           () =>
@@ -278,10 +272,10 @@ export function Subtitles() {
                       }
                     >
                       {t("sub.save_reroll")}
-                    </button>
-                    <button onClick={() => edit(undefined)}>
+                    </Button>
+                    <Button onClick={() => edit(undefined)}>
                       {t("edit.cancel")}
-                    </button>
+                    </Button>
                   </div>
                   {current.audio && <audio controls src={current.audio} />}
                 </section>
@@ -289,13 +283,13 @@ export function Subtitles() {
                 <p>{t("sub.select_hint")}</p>
               )}
               <div className="row">
-                <button className="primary" onClick={generate}>
+                <Button type="primary" className="primary" onClick={generate}>
                   {generating
                     ? t("btn.generating")
                     : pending
                       ? t("sub.gen_all_n", { n: pending })
                       : t("sub.gen_all")}
-                </button>
+                </Button>
                 {generating &&
                   progress &&
                   t("prog.cues", { d: progress.done, t: progress.total })}
@@ -314,19 +308,20 @@ export function Subtitles() {
                 <div className="row">
                   {video && (
                     <>
-                      <button onClick={() => pick(undefined)}>
+                      <Button onClick={() => pick(undefined)}>
                         {t("edit.cancel")}
-                      </button>
-                      <select
+                      </Button>
+                      <Select
                         value={String(keep)}
-                        onChange={(e) => mix(e.target.value === "true")}
-                      >
-                        <option value="false">{t("sub.mux_replace")}</option>
-                        <option value="true">{t("sub.mux_keep")}</option>
-                      </select>
+                        onChange={(value) => mix(value === "true")}
+                        options={[
+                          { value: "false", label: t("sub.mux_replace") },
+                          { value: "true", label: t("sub.mux_keep") },
+                        ]}
+                      />
                     </>
                   )}
-                  <button
+                  <Button
                     onClick={() =>
                       dirty
                         ? notice(t("sub.unsaved"))
@@ -336,7 +331,7 @@ export function Subtitles() {
                     }
                   >
                     {t("sub.export")}
-                  </button>
+                  </Button>
                 </div>
               </article>
             )}
@@ -344,21 +339,25 @@ export function Subtitles() {
         )}
       </fieldset>
       {generating && (
-        <button
-          className="stop"
-          disabled={stopping || !progress}
-          onClick={async () => {
-            stop(true);
-            try {
-              await subtitles.stop();
-            } catch {
-              stop(false);
-              notice(t("err.connection"));
-            }
-          }}
-        >
-          {t(stopping ? "btn.stopping" : "sub.stop")}
-        </button>
+        <ConfigProvider componentDisabled={false}>
+          <Button
+            type="primary"
+            danger
+            className="stop"
+            disabled={stopping || !progress}
+            onClick={async () => {
+              stop(true);
+              try {
+                await subtitles.stop();
+              } catch {
+                stop(false);
+                notice(t("err.connection"));
+              }
+            }}
+          >
+            {t(stopping ? "btn.stopping" : "sub.stop")}
+          </Button>
+        </ConfigProvider>
       )}
     </>
   );

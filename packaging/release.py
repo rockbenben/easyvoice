@@ -141,7 +141,7 @@ def smoke_test(archive, version, variant):
     required = (
         "Start EasyVoice.bat", "app_main.py", "frontend/dist/index.html", "app/api.py", "runtime/python.exe", "runtime/Scripts/conda-unpack.exe",
         "ffmpeg/ffmpeg.exe", "ffmpeg/ffprobe.exe", "ffmpeg/COPYING.GPLv3.txt",
-        "THIRD-PARTY-NOTICES.txt",
+        "THIRD-PARTY-NOTICES.txt", "requirements.txt", "runtime/Lib/site-packages/chardet/__init__.py",
     )
     with tempfile.TemporaryDirectory(prefix="portable test ", dir=archive.parent) as temporary:
         with ZipFile(archive) as bundle:

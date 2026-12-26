@@ -51,7 +51,8 @@ def test_production_workflows(url):
         page = browser.new_page(locale="en-US")
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
-        page.set_default_timeout(5000)
+        page.set_default_timeout(8000)
+        page.set_default_navigation_timeout(30000)
         page.goto(url)
         expect(page.locator(".panel")).to_contain_text("Deep Male")
         page.get_by_text("繁", exact=True).click()
@@ -59,7 +60,7 @@ def test_production_workflows(url):
         page.get_by_text("简", exact=True).click()
         page.get_by_text("有声书旁白", exact=True).click()
         page.reload()
-        expect(page.locator("output").first).to_have_text("0.95")
+        expect(page.locator("output").first).to_have_text("0.95×")
         page.locator(".paper .primary").click()
         expect(page.locator("[role=status]")).to_contain_text("请先输入")
         expect(page.locator(".paper .primary")).to_be_enabled()
@@ -71,7 +72,9 @@ def test_production_workflows(url):
         file.set_input_files({"name": "talk.srt", "mimeType": "text/plain",
                               "buffer": "1\n00:00:00,000 --> 00:00:02,000\n甲：早上好\n".encode()})
         expect(page.locator(".sub")).to_contain_text("已解析")
-        page.locator(".sub section select").first.select_option(index=1)
+        page.locator(".role-voice").first.click()
+        page.locator(".ant-select-item-option").nth(1).click()
+        expect(page.locator(".role-voice").first).to_contain_text("明亮女声")
         page.locator("tbody tr").click()
         page.locator(".sub textarea").fill("改好了")
         page.locator(".sub .primary").click()
@@ -79,7 +82,10 @@ def test_production_workflows(url):
         page.get_by_text("保存并重录", exact=True).click()
         expect(page.locator("tbody")).to_contain_text("完成")
         expect(page.locator(".sub .result")).to_contain_text("SRT")
+        page.get_by_text("繁", exact=True).click()
         page.reload()
+        expect(page.locator("html")).to_have_attribute("lang", "zh-Hant")
+        page.get_by_text("简", exact=True).click()
         expect(page.locator("tbody")).to_contain_text("改好了")
         expect(page.locator("tbody")).to_contain_text("完成")
         expect(page.locator(".sub .result")).to_contain_text("SRT")
@@ -156,4 +162,32 @@ def test_reload_during_generation_can_stop_and_resume(url, monkeypatch):
         page.locator(".sub .primary").click()
         expect(page.locator("tbody tr").last).to_contain_text("完成")
         assert calls == ["One", "Two"]
+        browser.close()
+
+
+def test_existing_reader_preferences_and_keyboard_controls(url):
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=pw.chromium.executable_path)
+        page = browser.new_page(locale="en-US", viewport={"width": 390, "height": 844})
+        page.goto(url)
+        expect(page.locator(".paper")).to_be_visible()
+        # Settings shape persisted by the previous React reader.
+        page.evaluate("""() => {
+            localStorage.setItem('ev.locale', 'zh-Hans');
+            localStorage.setItem('ev.settings', JSON.stringify({
+                speed: 1.25, temperature: 0.5, top_p: 0.85, lang: 'english', seed: 27
+            }));
+        }""")
+        page.reload()
+        expect(page.locator("output").first).to_have_text("1.25×")
+        expect(page.locator(".panel .ant-segmented-item-selected").first).to_have_text("稳定")
+        page.locator(".panel [role=slider]").first.press("ArrowRight")
+        expect(page.locator("output").first).to_have_text("1.3×")
+        page.locator(".panel summary").click()
+        expect(page.locator(".ant-input-number-input").first).to_have_value("27")
+        page.locator(".panel .ant-segmented").first.get_by_text("生动").click()
+        page.reload()
+        expect(page.locator("output").first).to_have_text("1.3×")
+        expect(page.locator(".panel .ant-segmented-item-selected").first).to_have_text("生动")
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         browser.close()

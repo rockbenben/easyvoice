@@ -1,5 +1,6 @@
+import { Button, Select, Segmented } from "antd";
 import { createContext, useContext, useRef, useState, useEffect } from "react";
-import { Download, Play, Square, Upload } from "lucide-react";
+import { Download, Play, Square, Upload, Languages, Check } from "lucide-react";
 import type { Files, Init, Translate, Voice, Progress, ModelId } from "./api";
 import { service } from "./api";
 
@@ -67,25 +68,26 @@ export function Language({
 }) {
   const { t, data } = useDesk();
   return (
-    <select
+    <Select
+      prefix={<Languages />}
       aria-label={t("field.lang")}
       value={value}
-      onChange={(e) => onChange(e.target.value)}
-    >
-      <option value="auto">{t("console.lang_auto")}</option>
-      {data.languages.map((l) => (
-        <option key={l.code} value={l.code}>
-          {t(l.label_key)}
-        </option>
-      ))}
-    </select>
+      onChange={onChange}
+      options={[
+        { value: "auto", label: t("console.lang_auto") },
+        ...data.languages.map((l) => ({
+          value: l.code,
+          label: t(l.label_key),
+        })),
+      ]}
+    />
   );
 }
 export function Model({
   value,
   onChange,
 }: {
-  value: string;
+  value: ModelId;
   onChange: (model: ModelId) => void;
 }) {
   const { data, t } = useDesk();
@@ -93,17 +95,16 @@ export function Model({
     data.gpu && (
       <section>
         <h3>{t("model.title")}</h3>
-        <div className="options">
-          {(["0.6b", "1.7b"] as const).map((m, i) => (
-            <button
-              key={m}
-              aria-pressed={value === m}
-              onClick={() => onChange(m)}
-            >
-              {t(i ? "model.quality" : "model.fast")}
-            </button>
-          ))}
-        </div>
+        <Segmented<ModelId>
+          block
+          className="options"
+          value={value}
+          onChange={onChange}
+          options={[
+            { value: "0.6b", label: t("model.fast") },
+            { value: "1.7b", label: t("model.quality") },
+          ]}
+        />
         {value === "1.7b" && !data.quality && (
           <small>{t("model.dl_hint")}</small>
         )}
@@ -120,7 +121,8 @@ export function VoiceRow({ voice }: { voice: Voice }) {
   const active = voice.id === selected;
   return (
     <div className={"voice " + (active ? "active" : "")}>
-      <button
+      <Button
+        type="text"
         className="identity"
         aria-pressed={active}
         onClick={() => select(voice.id)}
@@ -134,8 +136,10 @@ export function VoiceRow({ voice }: { voice: Voice }) {
           {name}
           {detail && <small>{detail}</small>}
         </span>
-      </button>
-      <button
+      </Button>
+      {active && <Check className="chosen" aria-hidden />}
+      <Button
+        shape="circle"
         className="play"
         aria-label={t("voice.ref_preview") + " " + name}
         onClick={() => listen(voice.id)}
@@ -145,7 +149,7 @@ export function VoiceRow({ voice }: { voice: Voice }) {
         ) : (
           <Play fill="currentColor" />
         )}
-      </button>
+      </Button>
     </div>
   );
 }
@@ -206,8 +210,9 @@ export function Pick({
           e.target.value = "";
         }}
       />
-      <button
+      <Button
         className="pick"
+        type="dashed"
         onClick={() => input.current?.click()}
         onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => {
@@ -219,7 +224,7 @@ export function Pick({
         <Upload />
         {file?.name || title}
         <small>{file ? title : t("file.choose")}</small>
-      </button>
+      </Button>
     </>
   );
 }

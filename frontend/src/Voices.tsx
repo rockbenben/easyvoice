@@ -1,3 +1,4 @@
+import { Button, Input } from "antd";
 import { useEffect, useState, useRef } from "react";
 import { GripVertical, Mic, Square } from "lucide-react";
 import { library, type Library } from "./api";
@@ -66,20 +67,21 @@ export function Voices({
           accept="audio/*"
           onPick={setFile}
         />
-        <button onClick={record}>
+        <Button onClick={record}>
           {recording ? <Square /> : <Mic />}
           {t(recording ? "voice.stop" : "voice.record")}
-        </button>
+        </Button>
         {url && <audio src={url} controls onPlay={() => listen()} />}
         <label>
           {t("voice.name")}
-          <input
+          <Input
             placeholder={t("voice.name_ph")}
             value={name}
             onChange={(e) => setName(e.target.value)}
           />
         </label>
-        <button
+        <Button
+          type="primary"
           className="primary"
           disabled={recording}
           onClick={() =>
@@ -93,7 +95,7 @@ export function Voices({
           }
         >
           {t("voice.add")}
-        </button>
+        </Button>
       </article>
       <article>
         <h2>{t("voice.manage_title")}</h2>
@@ -120,8 +122,8 @@ export function Voices({
             <GripVertical />
             {edit === v.id ? (
               <>
-                <input value={draft} onChange={(e) => rename(e.target.value)} />
-                <button
+                <Input value={draft} onChange={(e) => rename(e.target.value)} />
+                <Button
                   onClick={() =>
                     run(async () => {
                       refresh(await library.rename(v.id, draft));
@@ -130,8 +132,8 @@ export function Voices({
                   }
                 >
                   {t("edit.save")}
-                </button>
-                <button onClick={() => setEdit("")}>{t("edit.cancel")}</button>
+                </Button>
+                <Button onClick={() => setEdit("")}>{t("edit.cancel")}</Button>
               </>
             ) : (
               <>
@@ -139,7 +141,7 @@ export function Voices({
                 {remove === v.id ? (
                   <>
                     <span>{t("voice.del_confirm")}</span>
-                    <button
+                    <Button
                       onClick={() =>
                         run(async () => {
                           listen();
@@ -149,24 +151,24 @@ export function Voices({
                       }
                     >
                       {t("voice.del_yes")}
-                    </button>
-                    <button onClick={() => confirm("")}>
+                    </Button>
+                    <Button onClick={() => confirm("")}>
                       {t("voice.del_no")}
-                    </button>
+                    </Button>
                   </>
                 ) : (
                   <>
-                    <button
+                    <Button
                       onClick={() => {
                         setEdit(v.id);
                         rename(v.name);
                       }}
                     >
                       {t("voice.rename")}
-                    </button>
-                    <button onClick={() => confirm(v.id)}>
+                    </Button>
+                    <Button onClick={() => confirm(v.id)}>
                       {t("voice.del_yes")}
-                    </button>
+                    </Button>
                   </>
                 )}
               </>

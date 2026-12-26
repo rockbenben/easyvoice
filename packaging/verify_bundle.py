@@ -11,11 +11,13 @@ import numpy as np
 import soundfile as sf
 import torch
 
+from check_encoding import check
 import app_main
 from app import config, tts_engine
 
 
 def main(variant):
+    check(Path.cwd())
     if (torch.version.cuda is not None) != (variant == "gpu"):
         raise RuntimeError(f"Unexpected Torch build for {variant}: {torch.__version__}")
     bundled = tts_engine.resolve_model_dir(config.MODEL_06B) != config.MODEL_06B

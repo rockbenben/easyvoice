@@ -163,6 +163,8 @@ function Test-RuntimeImports($Python, $AppDir) {
   $nativeBin = Join-Path (Split-Path -Parent $Python) "Library\bin"
   try {
     $env:PATH = "$nativeBin;$oldPath"
+    & $Python -E -s -B -X utf8 (Join-Path $ProjectRoot "packaging\check_encoding.py") $AppDir
+    if ($LASTEXITCODE -ne 0) { throw "Runtime imports failed: check chardet in $Python against requirements.txt." }
     & $Python -E -s -B -c 'import sys; sys.path.insert(0, sys.argv[1]); import app_main, torch; from modelscope import snapshot_download; from qwen_tts import Qwen3TTSModel' $AppDir
     if ($LASTEXITCODE -ne 0) {
       throw "Runtime imports failed for $Python. Install the required packages into that environment (not the user site) before packing."

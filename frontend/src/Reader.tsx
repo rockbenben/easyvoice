@@ -1,5 +1,14 @@
+import { Button, Input, Slider, Segmented, Select, InputNumber } from "antd";
 import { useEffect, useState } from "react";
-import { AudioLines, NotebookPen, RotateCcw } from "lucide-react";
+import {
+  AudioLines,
+  NotebookPen,
+  RotateCcw,
+  SlidersHorizontal,
+  Library as LibraryIcon,
+  ChevronRight,
+  Bookmark,
+} from "lucide-react";
 import {
   library,
   speech,
@@ -111,23 +120,26 @@ export function Reader({
       <section title={t(title + "_info")}>
         <div className="row">
           <h3>{t(title)}</h3>
-          <output>{settings[key]}</output>
-          <button
+          <output>
+            {settings[key]}
+            {key === "speed" ? "×" : ""}
+          </output>
+          <Button
+            type="link"
             className="link"
             aria-label={t(title) + " ↺"}
             onClick={() => update({ [key]: defaults[key] })}
           >
             <RotateCcw />
-          </button>
+          </Button>
         </div>
-        <input
+        <Slider
           aria-label={t(title)}
-          type="range"
           min={min}
           max={max}
           step={step}
           value={settings[key]}
-          onChange={(e) => update({ [key]: +e.target.value })}
+          onChange={(value) => update({ [key]: value })}
         />
       </section>
     );
@@ -154,16 +166,17 @@ export function Reader({
               {t("stage.title")}
             </h2>
             {["intro", "short", "en"].map((k) => (
-              <button
+              <Button
                 className="sample"
                 key={k}
                 onClick={() => write(t("sample." + k + "_text"))}
               >
                 {t("sample." + k)}
-              </button>
+              </Button>
             ))}
           </div>
-          <textarea
+          <Input.TextArea
+            variant="borderless"
             aria-label={t("field.text")}
             placeholder={t("field.text_ph")}
             value={text}
@@ -175,6 +188,21 @@ export function Reader({
             }}
             onChange={(e) => write(e.target.value)}
           />
+          <div className="score" aria-hidden>
+            <svg viewBox="0 0 760 86" preserveAspectRatio="none">
+              {Array.from({ length: 19 }, (_, i) => {
+                const y = i * 1.55;
+                return (
+                  <path
+                    key={i}
+                    stroke={i < 9 ? "#12a582" : "#49a8b8"}
+                    fill="none"
+                    d={`M-10 46 C90 46 113 ${13 + y} 184 ${42 + y / 2} S281 ${80 - y * 1.7} 354 ${42 - y / 2} S439 ${2 + y * 2.4} 516 ${40 + y} S630 ${64 - y * 1.7} 699 46 L770 46`}
+                  />
+                );
+              })}
+            </svg>
+          </div>
           <div className="count">
             {generating && progress
               ? t("prog.chars", { d: progress.done, t: progress.total })
@@ -185,10 +213,16 @@ export function Reader({
               value={settings.lang}
               onChange={(lang) => update({ lang })}
             />
-            <button className="primary" onClick={generate}>
-              <AudioLines />
+            <Button
+              type="primary"
+              className="primary"
+              loading={generating}
+              title="Ctrl + Enter"
+              onClick={generate}
+            >
+              {!generating && <AudioLines />}
               {t(generating ? "btn.generating" : "btn.generate")}
-            </button>
+            </Button>
           </div>
         </article>
         {files && (
@@ -197,46 +231,14 @@ export function Reader({
             <Result files={files} />
           </article>
         )}
-      </div>
-      <article className="panel">
-        <div className="row">
-          <h2>{t("console.voice_head")}</h2>
-          <button className="link" onClick={manage}>
-            {t("console.voice_manage")}
-          </button>
-        </div>
-        <div className="list">
-          {data.voices.map((v) => (
-            <VoiceRow key={v.id} voice={v} />
-          ))}
-        </div>
-        <section title={t("style.info")}>
-          <h3>{t("style.title")}</h3>
-          <div className="options">
-            {Object.entries(styles).map(([key, [temperature, top_p]]) => (
-              <button
-                key={key}
-                aria-pressed={
-                  (settings.temperature <= 0.65
-                    ? "stable"
-                    : settings.temperature > 1
-                      ? "lively"
-                      : "natural") === key
-                }
-                onClick={() => update({ temperature, top_p })}
-              >
-                {t("style." + key)}
-              </button>
-            ))}
-          </div>
-        </section>
-        {slider("speed", 0.5, 2)}
-        <Model value={settings.model} onChange={(model) => update({ model })} />
-        <section>
-          <h3>{t("console.presets_head")}</h3>
+        <article className="presets">
+          <h2>
+            <Bookmark />
+            {t("console.presets_head")}
+          </h2>
           <div className="row chips">
             {data.presets.map((p) => (
-              <button
+              <Button
                 key={p._name}
                 title={label(p._name)}
                 aria-pressed={preset === p._name && selected === p.voice_id}
@@ -245,16 +247,17 @@ export function Reader({
                 {data.labels[p._name]
                   ? label(p._name).split(/[（(]/)[0]
                   : p._name}
-              </button>
+              </Button>
             ))}
           </div>
           <div className="row">
-            <input
+            <Input
+              aria-label={t("preset.name")}
               value={name}
               placeholder={t("preset.name_ph")}
               onChange={(e) => rename(e.target.value)}
             />
-            <button
+            <Button
               onClick={() =>
                 run(async () => {
                   refresh(
@@ -270,8 +273,8 @@ export function Reader({
               }
             >
               {t("preset.save")}
-            </button>
-            <button
+            </Button>
+            <Button
               disabled={
                 !preset ||
                 (!!name.trim() && preset !== name.trim()) ||
@@ -289,11 +292,53 @@ export function Reader({
               }
             >
               {t("preset.delete")}
-            </button>
+            </Button>
           </div>
+        </article>
+      </div>
+      <article className="panel">
+        <div className="row">
+          <h2>
+            <LibraryIcon />
+            {t("console.voice_head")}
+          </h2>
+          <Button type="link" className="link" onClick={manage}>
+            {t("console.voice_manage")} <ChevronRight />
+          </Button>
+        </div>
+        <div className="list">
+          {data.voices.map((v) => (
+            <VoiceRow key={v.id} voice={v} />
+          ))}
+        </div>
+        <section title={t("style.info")}>
+          <h3>{t("style.title")}</h3>
+          <Segmented
+            className="options"
+            block
+            value={
+              settings.temperature <= 0.65
+                ? "stable"
+                : settings.temperature > 1
+                  ? "lively"
+                  : "natural"
+            }
+            options={Object.keys(styles).map((value) => ({
+              label: t("style." + value),
+              value,
+            }))}
+            onChange={(value) => {
+              const [temperature, top_p] = styles[value as keyof typeof styles];
+              update({ temperature, top_p });
+            }}
+          />
         </section>
+        {slider("speed", 0.5, 2)}
+        <Model value={settings.model} onChange={(model) => update({ model })} />
         <details>
-          <summary>{t("console.more_title")}</summary>
+          <summary>
+            <SlidersHorizontal /> {t("console.more_title")}
+          </summary>
           <small>{t("adv.hint")}</small>
           {slider("temperature", 0.1, 1.5)}
           {slider("top_p", 0.1, 1)}
@@ -301,27 +346,24 @@ export function Reader({
           {slider("repetition_penalty", 1, 2)}
           <label title={t("adv.max_tokens_info")}>
             {t("adv.max_tokens")}
-            <select
+            <Select
               value={settings.max_new_tokens}
-              onChange={(e) => update({ max_new_tokens: +e.target.value })}
-            >
-              {[750, 2048, 3750, 7500, 22500, 65536].map((n) => (
-                <option key={n} value={n}>
-                  {t("adv.tok_est", { m: (n / 750).toFixed(1) })}
-                </option>
-              ))}
-            </select>
+              onChange={(max_new_tokens) => update({ max_new_tokens })}
+              options={[750, 2048, 3750, 7500, 22500, 65536].map((value) => ({
+                value,
+                label: t("adv.tok_est", { m: (value / 750).toFixed(1) }),
+              }))}
+            />
           </label>
           {settings.max_new_tokens > 8192 && <small>{t("adv.tok_slow")}</small>}
           <label title={t("adv.seed_info")}>
             {t("adv.seed")}
-            <input
-              type="number"
+            <InputNumber
               min={0}
+              max={Number.MAX_SAFE_INTEGER}
+              precision={0}
               value={settings.seed}
-              onChange={(e) =>
-                update({ seed: Math.max(0, Math.trunc(+e.target.value)) })
-              }
+              onChange={(seed) => update({ seed: seed ?? 0 })}
             />
           </label>
         </details>
