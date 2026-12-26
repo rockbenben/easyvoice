@@ -1,5 +1,5 @@
 import { Button, Input, Checkbox, Select, ConfigProvider } from "antd";
-import { useEffect, useState } from "react";
+import { type CSSProperties, useEffect, useId, useState } from "react";
 import {
   subtitles,
   reloading,
@@ -8,7 +8,7 @@ import {
   type Project,
   type Cue,
 } from "./api";
-import { Language, Model, VoiceRow, Pick, Result, useDesk } from "./shared";
+import { Hint, Language, Model, VoiceRow, Pick, Result, useDesk } from "./shared";
 const timestamp = (s: number) => new Date(s * 1000).toISOString().slice(11, 23);
 export function Subtitles() {
   const { data, t, label, selected, run, busy, notice, progress } = useDesk();
@@ -24,6 +24,9 @@ export function Subtitles() {
   const [keep, mix] = useState(false);
   const [files, show] = useState<Files>();
   const [stopping, stop] = useState(false);
+  const step2Id = useId();
+  const rolePrefix = useId();
+
   useEffect(() => {
     if (!reloading) return;
     run(async () => {
@@ -107,6 +110,18 @@ export function Subtitles() {
       else if (p.failed) notice(t("sub.gen_failed_n", { n: p.failed }));
     }, "generate");
   }
+  function selectCue(c: Cue) {
+    if (busy) return;
+    if (dirty) return notice(t("sub.unsaved"));
+    edit(c);
+  }
+  const tableLabels = {
+    "--col-1": '"#"',
+    "--col-2": JSON.stringify(t("sub.col_time")),
+    "--col-3": JSON.stringify(t("sub.col_speaker")),
+    "--col-4": JSON.stringify(t("sub.col_text")),
+    "--col-5": JSON.stringify(t("sub.col_status")),
+  } as CSSProperties;
   return (
     <>
       <fieldset disabled={!!busy} className="desk sub">
@@ -137,15 +152,20 @@ export function Subtitles() {
               × {t("edit.cancel")}
             </Button>
           )}
-          <Checkbox
-            title={t("sub.detect_speakers_info")}
-            checked={detect}
-            onChange={(e) =>
-              file ? parse(file, e.target.checked) : toggle(e.target.checked)
-            }
-          >
-            {t("sub.detect_speakers")}
-          </Checkbox>
+          <div className="row detect-row">
+            <Checkbox
+              checked={detect}
+              onChange={(e) =>
+                file ? parse(file, e.target.checked) : toggle(e.target.checked)
+              }
+            >
+              {t("sub.detect_speakers")}
+            </Checkbox>
+            <Hint
+              text={t("sub.detect_speakers_info")}
+              name={t("sub.detect_speakers")}
+            />
+          </div>
           <div className="row">
             <h3>{t("field.lang")}</h3>
             <Language
@@ -161,33 +181,37 @@ export function Subtitles() {
           <section>
             <h3>{t("sub.roles")}</h3>
             {roles.length
-              ? roles.map((s) => (
-                  <label key={s}>
-                    {speaker(s)}
-                    <Select
-                      className="role-voice"
-                      aria-label={speaker(s)}
-                      value={
-                        data.voices.some((v) => v.id === project!.speakers[s])
-                          ? project!.speakers[s]
-                          : undefined
-                      }
-                      placeholder={t("err.need_voice")}
-                      onChange={(id) => change(() => subtitles.role(s, id))}
-                      options={data.voices.map((v) => ({
-                        value: v.id,
-                        label: label(v.name),
-                      }))}
-                    />
-                  </label>
-                ))
+              ? roles.map((s, i) => {
+                  const id = `${rolePrefix}-${i}`;
+                  return (
+                    <div className="field-row" key={s}>
+                      <label htmlFor={id}>{speaker(s)}</label>
+                      <Select
+                        id={id}
+                        className="role-voice"
+                        aria-label={speaker(s)}
+                        value={
+                          data.voices.some((v) => v.id === project!.speakers[s])
+                            ? project!.speakers[s]
+                            : undefined
+                        }
+                        placeholder={t("err.need_voice")}
+                        onChange={(id) => change(() => subtitles.role(s, id))}
+                        options={data.voices.map((v) => ({
+                          value: v.id,
+                          label: label(v.name),
+                        }))}
+                      />
+                    </div>
+                  );
+                })
               : data.voices.map((v) => <VoiceRow key={v.id} voice={v} />)}
           </section>
         </article>
         {project && (
           <div>
             <article>
-              <h2>{t("sub.step2")}</h2>
+              <h2 id={step2Id}>{t("sub.step2")}</h2>
               <p>
                 {t("sub.parsed_done", {
                   n: cues.length,
@@ -198,31 +222,44 @@ export function Subtitles() {
                 {project.dropped > 0 &&
                   " · " + t("sub.dropped", { d: project.dropped })}
               </p>
-              <div className="table">
-                <table>
+              <div
+                className="table"
+                tabIndex={0}
+                role="region"
+                aria-labelledby={step2Id}
+              >
+                <table style={tableLabels}>
+                  <caption className="visually-hidden">{t("sub.step2")}</caption>
                   <thead>
                     <tr>
-                      <th>#</th>
-                      <th>↦</th>
-                      <th>{t("sub.col_speaker")}</th>
-                      <th>{t("sub.col_text")}</th>
-                      <th>{t("sub.col_status")}</th>
+                      <th scope="col">#</th>
+                      <th scope="col" aria-label={t("sub.col_time")}>
+                        <span aria-hidden="true">↦</span>
+                      </th>
+                      <th scope="col">{t("sub.col_speaker")}</th>
+                      <th scope="col">{t("sub.col_text")}</th>
+                      <th scope="col">{t("sub.col_status")}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {cues.map((c) => (
                       <tr
                         key={c.idx}
-                        aria-selected={c.idx === draft?.idx}
+                        data-selected={c.idx === draft?.idx ? "true" : undefined}
+                        aria-current={c.idx === draft?.idx ? "true" : undefined}
                         tabIndex={0}
                         onKeyDown={(e) => {
-                          if (e.key === "Enter") e.currentTarget.click();
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+                            selectCue(c);
+                          } else if (e.key === " ") {
+                            e.preventDefault();
+                          }
                         }}
-                        onClick={() => {
-                          if (busy) return;
-                          if (dirty) return notice(t("sub.unsaved"));
-                          edit(c);
+                        onKeyUp={(e) => {
+                          if (e.key === " ") selectCue(c);
                         }}
+                        onClick={() => selectCue(c)}
                       >
                         <td>{c.idx + 1}</td>
                         <td>
@@ -244,11 +281,13 @@ export function Subtitles() {
                     {t("sub.edit_title")} · {draft.idx + 1}
                   </h3>
                   <Input.TextArea
+                    aria-label={t("sub.edit_text")}
                     value={draft.text}
                     onChange={(e) => edit({ ...draft, text: e.target.value })}
                   />
                   <div className="row">
                     <Select
+                      aria-label={t("sub.edit_speaker")}
                       value={draft.speaker}
                       onChange={(speaker) => edit({ ...draft, speaker })}
                       options={roles.map((s) => ({
@@ -312,6 +351,7 @@ export function Subtitles() {
                         {t("edit.cancel")}
                       </Button>
                       <Select
+                        aria-label={t("sub.mux_mode")}
                         value={String(keep)}
                         onChange={(value) => mix(value === "true")}
                         options={[

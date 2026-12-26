@@ -196,5 +196,18 @@
   "err.connection": "連線失敗，請檢查啟動視窗",
   "file.choose": "選擇檔案",
   "err.invalid_input": "請檢查輸入內容和參數範圍。",
-  "err.empty_cue": "字幕內容不能為空，請填寫台詞。"
+  "err.empty_cue": "字幕內容不能為空，請填寫台詞。",
+  "a11y.skip_main": "跳至主內容",
+  "a11y.nav": "主導覽",
+  "a11y.notifications": "提示訊息",
+  "a11y.close": "關閉",
+  "a11y.help": "{name} 說明",
+  "sub.col_time": "時間段",
+  "voice.reorder": "調整「{name}」順序",
+  "voice.reorder_grabbed": "已抓取「{name}」，按上下方向鍵移動，空白鍵或 Enter 放下，Esc 取消",
+  "voice.reorder_moved": "已將「{name}」移至第 {pos} 位（共 {total} 個）",
+  "voice.reorder_dropped": "已儲存「{name}」的新順序",
+  "voice.reorder_cancelled": "已取消調整「{name}」順序",
+  "voice.reorder_hint": "空白鍵抓取，方向鍵排序",
+  "voice.reorder_hint_grabbed": "方向鍵移動 · 空白鍵放下 · Esc 取消"
 }

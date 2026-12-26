@@ -1,5 +1,9 @@
 @echo off
 setlocal
+rem conda-unpack runs before python -E -s and inherits the host environment.
+set "PYTHONHOME="
+set "PYTHONPATH="
+set "PYTHONNOUSERSITE=1"
 chcp 65001 >nul
 cd /d "%~dp0"
 set "PATH=%~dp0runtime\Library\bin;%PATH%"

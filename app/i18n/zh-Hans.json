@@ -196,5 +196,18 @@
   "err.connection": "连接失败，请检查启动窗口",
   "file.choose": "选择文件",
   "err.invalid_input": "请检查输入内容和参数范围。",
-  "err.empty_cue": "字幕内容不能为空，请填写台词。"
+  "err.empty_cue": "字幕内容不能为空，请填写台词。",
+  "a11y.skip_main": "跳到主内容",
+  "a11y.nav": "主导航",
+  "a11y.notifications": "提示消息",
+  "a11y.close": "关闭",
+  "a11y.help": "{name} 说明",
+  "sub.col_time": "时间段",
+  "voice.reorder": "调整「{name}」顺序",
+  "voice.reorder_grabbed": "已抓取「{name}」，按上下方向键移动，空格或回车放下，Esc 取消",
+  "voice.reorder_moved": "已将「{name}」移到第 {pos} 位（共 {total} 个）",
+  "voice.reorder_dropped": "已保存「{name}」的新顺序",
+  "voice.reorder_cancelled": "已取消调整「{name}」顺序",
+  "voice.reorder_hint": "空格抓取，方向键排序",
+  "voice.reorder_hint_grabbed": "方向键移动 · 空格放下 · Esc 取消"
 }

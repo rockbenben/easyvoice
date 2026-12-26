@@ -3,6 +3,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 from zipfile import ZipFile
 
 import pytest
@@ -39,6 +40,23 @@ def test_build_rejects_broken_runtime_before_clearing_stage(tmp_path):
     assert result.returncode != 0
     assert b"Runtime imports failed" in result.stdout + result.stderr
     assert sentinel.exists()
+
+
+def test_bundle_isolates_unpack_from_host_python(tmp_path):
+    launcher = tmp_path / "Start EasyVoice.bat"
+    script = (ROOT / launcher.name).read_text(encoding="utf8")
+    prefix, unpack, _ = script.partition(r'"%~dp0runtime\Scripts\conda-unpack.exe"')
+    assert unpack
+    probe = tmp_path / "probe.py"
+    probe.write_text(
+        "import os, sys\n"
+        "assert not os.getenv('PYTHONHOME') and not os.getenv('PYTHONPATH')\n"
+        "assert sys.flags.no_user_site\n", encoding="ascii",
+    )
+    launcher.write_text(prefix + f'"{sys.executable}" probe.py\n)\n', encoding="utf8")
+    env = dict(os.environ, PYTHONHOME=str(tmp_path / "invalid"), PYTHONPATH="external", PYTHONNOUSERSITE="")
+    subprocess.run(["cmd.exe", "/d", "/c", "call", launcher.name], cwd=tmp_path, env=env,
+                   stdin=subprocess.DEVNULL, check=True, timeout=30)
 
 
 def test_bundle_retries_failed_runtime_initialization(tmp_path):

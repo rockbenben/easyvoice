@@ -196,5 +196,18 @@
   "err.connection": "Connection failed. Check the console.",
   "file.choose": "Choose file",
   "err.invalid_input": "Check the input and parameter ranges.",
-  "err.empty_cue": "Enter text for this subtitle before saving."
+  "err.empty_cue": "Enter text for this subtitle before saving.",
+  "a11y.skip_main": "Skip to main content",
+  "a11y.nav": "Primary",
+  "a11y.notifications": "Notifications",
+  "a11y.close": "Close",
+  "a11y.help": "About {name}",
+  "sub.col_time": "Time range",
+  "voice.reorder": "Reorder {name}",
+  "voice.reorder_grabbed": "Grabbed {name}. Use Up or Down arrow keys to move, Space or Enter to drop, Escape to cancel.",
+  "voice.reorder_moved": "Moved {name} to position {pos} of {total}.",
+  "voice.reorder_dropped": "Saved new position for {name}.",
+  "voice.reorder_cancelled": "Cancelled reordering {name}.",
+  "voice.reorder_hint": "Space to grab · Arrows to move",
+  "voice.reorder_hint_grabbed": "Arrows to move · Space to drop · Esc to cancel"
 }

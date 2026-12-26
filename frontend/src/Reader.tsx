@@ -1,5 +1,14 @@
-import { Button, Input, Slider, Segmented, Select, InputNumber } from "antd";
-import { useEffect, useState } from "react";
+import { readPreference, savePreference } from "./storage";
+import {
+  Button,
+  Input,
+  Slider,
+  Segmented,
+  Select,
+  InputNumber,
+  Tooltip,
+} from "antd";
+import { useEffect, useId, useState } from "react";
 import {
   AudioLines,
   NotebookPen,
@@ -19,7 +28,7 @@ import {
   type Init,
   type Translate,
 } from "./api";
-import { Language, Model, VoiceRow, Result, useDesk } from "./shared";
+import { Hint, Language, Model, VoiceRow, Result, useDesk } from "./shared";
 
 const defaults = {
   lang: "auto",
@@ -40,7 +49,7 @@ const styles = {
 function restored(data: Init): typeof defaults {
   let saved;
   try {
-    saved = JSON.parse(localStorage.getItem("ev.settings") || "{}");
+    saved = JSON.parse(readPreference("ev.settings") || "{}");
   } catch {}
   return {
     ...defaults,
@@ -82,8 +91,12 @@ export function Reader({
   const [files, show] = useState<Files>();
   const [name, rename] = useState("");
   const [preset, choose] = useState("");
+  const presetsHeadingId = useId();
+  const maxTokensId = useId();
+  const seedId = useId();
+
   useEffect(() => {
-    localStorage.setItem("ev.settings", JSON.stringify(settings));
+    savePreference("ev.settings", JSON.stringify(settings));
   }, [settings]);
   function update(change: Partial<typeof defaults>) {
     set({ ...settings, ...change });
@@ -117,9 +130,12 @@ export function Reader({
         ? "field.speed"
         : "adv." + (key === "repetition_penalty" ? "rep_pen" : key);
     return (
-      <section title={t(title + "_info")}>
+      <section>
         <div className="row">
-          <h3>{t(title)}</h3>
+          <h3 className="label-with-hint">
+            {t(title)}
+            <Hint text={t(title + "_info")} name={t(title)} />
+          </h3>
           <output>
             {settings[key]}
             {key === "speed" ? "×" : ""}
@@ -156,6 +172,19 @@ export function Reader({
       show(result);
     }, "speech");
   }
+  function savePreset() {
+    run(async () => {
+      refresh(
+        await library.savePreset({
+          ...settings,
+          voice_id: selected,
+          name,
+        }),
+      );
+      choose(name.trim());
+      notice(t("preset.saved", { name }));
+    });
+  }
   return (
     <div className="desk">
       <div>
@@ -188,7 +217,7 @@ export function Reader({
             }}
             onChange={(e) => write(e.target.value)}
           />
-          <div className="score" aria-hidden>
+          <div className="score" aria-hidden="true">
             <svg viewBox="0 0 760 86" preserveAspectRatio="none">
               {Array.from({ length: 19 }, (_, i) => {
                 const y = i * 1.55;
@@ -213,16 +242,17 @@ export function Reader({
               value={settings.lang}
               onChange={(lang) => update({ lang })}
             />
-            <Button
-              type="primary"
-              className="primary"
-              loading={generating}
-              title="Ctrl + Enter"
-              onClick={generate}
-            >
-              {!generating && <AudioLines />}
-              {t(generating ? "btn.generating" : "btn.generate")}
-            </Button>
+            <Tooltip title="Ctrl + Enter" trigger={["hover", "focus"]}>
+              <Button
+                type="primary"
+                className="primary"
+                loading={generating}
+                onClick={generate}
+              >
+                {!generating && <AudioLines />}
+                {t(generating ? "btn.generating" : "btn.generate")}
+              </Button>
+            </Tooltip>
           </div>
         </article>
         {files && (
@@ -232,7 +262,7 @@ export function Reader({
           </article>
         )}
         <article className="presets">
-          <h2>
+          <h2 id={presetsHeadingId}>
             <Bookmark />
             {t("console.presets_head")}
           </h2>
@@ -250,31 +280,23 @@ export function Reader({
               </Button>
             ))}
           </div>
-          <div className="row">
+          <form
+            className="row"
+            aria-labelledby={presetsHeadingId}
+            onSubmit={(e) => {
+              e.preventDefault();
+              savePreset();
+            }}
+          >
             <Input
               aria-label={t("preset.name")}
               value={name}
               placeholder={t("preset.name_ph")}
               onChange={(e) => rename(e.target.value)}
             />
+            <Button htmlType="submit">{t("preset.save")}</Button>
             <Button
-              onClick={() =>
-                run(async () => {
-                  refresh(
-                    await library.savePreset({
-                      ...settings,
-                      voice_id: selected,
-                      name,
-                    }),
-                  );
-                  choose(name.trim());
-                  notice(t("preset.saved", { name }));
-                })
-              }
-            >
-              {t("preset.save")}
-            </Button>
-            <Button
+              htmlType="button"
               disabled={
                 !preset ||
                 (!!name.trim() && preset !== name.trim()) ||
@@ -293,7 +315,7 @@ export function Reader({
             >
               {t("preset.delete")}
             </Button>
-          </div>
+          </form>
         </article>
       </div>
       <article className="panel">
@@ -311,8 +333,11 @@ export function Reader({
             <VoiceRow key={v.id} voice={v} />
           ))}
         </div>
-        <section title={t("style.info")}>
-          <h3>{t("style.title")}</h3>
+        <section>
+          <h3 className="label-with-hint">
+            {t("style.title")}
+            <Hint text={t("style.info")} name={t("style.title")} />
+          </h3>
           <Segmented
             className="options"
             block
@@ -344,9 +369,16 @@ export function Reader({
           {slider("top_p", 0.1, 1)}
           {slider("top_k", 1, 100, 1)}
           {slider("repetition_penalty", 1, 2)}
-          <label title={t("adv.max_tokens_info")}>
-            {t("adv.max_tokens")}
+          <div className="field-row">
+            <label htmlFor={maxTokensId} className="label-with-hint">
+              {t("adv.max_tokens")}
+              <Hint
+                text={t("adv.max_tokens_info")}
+                name={t("adv.max_tokens")}
+              />
+            </label>
             <Select
+              id={maxTokensId}
               value={settings.max_new_tokens}
               onChange={(max_new_tokens) => update({ max_new_tokens })}
               options={[750, 2048, 3750, 7500, 22500, 65536].map((value) => ({
@@ -354,18 +386,22 @@ export function Reader({
                 label: t("adv.tok_est", { m: (value / 750).toFixed(1) }),
               }))}
             />
-          </label>
+          </div>
           {settings.max_new_tokens > 8192 && <small>{t("adv.tok_slow")}</small>}
-          <label title={t("adv.seed_info")}>
-            {t("adv.seed")}
+          <div className="field-row">
+            <label htmlFor={seedId} className="label-with-hint">
+              {t("adv.seed")}
+              <Hint text={t("adv.seed_info")} name={t("adv.seed")} />
+            </label>
             <InputNumber
+              id={seedId}
               min={0}
               max={Number.MAX_SAFE_INTEGER}
               precision={0}
               value={settings.seed}
               onChange={(seed) => update({ seed: seed ?? 0 })}
             />
-          </label>
+          </div>
         </details>
       </article>
     </div>

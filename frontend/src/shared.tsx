@@ -1,6 +1,14 @@
-import { Button, Select, Segmented } from "antd";
+import { Button, Select, Segmented, Tooltip } from "antd";
 import { createContext, useContext, useRef, useState, useEffect } from "react";
-import { Download, Play, Square, Upload, Languages, Check } from "lucide-react";
+import {
+  Download,
+  Play,
+  Square,
+  Upload,
+  Languages,
+  Check,
+  CircleHelp,
+} from "lucide-react";
 import type { Files, Init, Translate, Voice, Progress, ModelId } from "./api";
 import { service } from "./api";
 
@@ -12,6 +20,7 @@ export const Context = createContext<{
   progress?: Progress;
   run: (task: () => Promise<void>, kind?: string) => void;
   notice: (message: string) => void;
+  announce: (message: string) => void;
   select: (id: string) => void;
   selected: string;
   listen: (id?: string) => void;
@@ -59,16 +68,33 @@ export function useProgress(busy: string) {
   }, [busy]);
   return progress;
 }
+export function Hint({ text, name }: { text: string; name: string }) {
+  const { t } = useDesk();
+  return (
+    <Tooltip title={text} trigger={["hover", "focus", "click"]}>
+      <button
+        type="button"
+        className="hint-btn"
+        aria-label={t("a11y.help", { name })}
+      >
+        <CircleHelp />
+      </button>
+    </Tooltip>
+  );
+}
 export function Language({
+  id,
   value,
   onChange,
 }: {
+  id?: string;
   value: string;
   onChange: (lang: string) => void;
 }) {
   const { t, data } = useDesk();
   return (
     <Select
+      id={id}
       prefix={<Languages />}
       aria-label={t("field.lang")}
       value={value}
@@ -127,7 +153,7 @@ export function VoiceRow({ voice }: { voice: Voice }) {
         aria-pressed={active}
         onClick={() => select(voice.id)}
       >
-        <span className="wave">
+        <span className="wave" aria-hidden="true">
           {[8, 15, 22, 12, 18, 9].map((n, i) => (
             <i key={i} style={{ height: n }} />
           ))}
@@ -137,7 +163,7 @@ export function VoiceRow({ voice }: { voice: Voice }) {
           {detail && <small>{detail}</small>}
         </span>
       </Button>
-      {active && <Check className="chosen" aria-hidden />}
+      {active && <Check className="chosen" aria-hidden="true" />}
       <Button
         shape="circle"
         className="play"
@@ -213,6 +239,7 @@ export function Pick({
       <Button
         className="pick"
         type="dashed"
+        htmlType="button"
         onClick={() => input.current?.click()}
         onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => {

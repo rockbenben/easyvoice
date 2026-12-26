@@ -6,6 +6,13 @@ Full notes for each release are on [Releases](../../releases).
 
 ## Unreleased
 
+- Fixed portable runtime initialization when the host has conflicting Python environment variables.
+
+- EasyVoice now starts and lets you switch languages and adjust reading settings when browser storage is blocked. Connection errors follow the interface language.
+
+- Built-in Ant Design controls and messages now follow the selected interface language.
+
+- Modernized the web UI and accessibility: added system-synced dark mode, top-layer keyboard-dismissible status toasts, pointer and keyboard drag-and-drop voice reordering, container-responsive stacked subtitle tables on narrow screens, keyboard/touch-accessible parameter hints, smooth `<details>` expansion, semantic landmarks, form Enter submission, focus rings, and Forced Colors Mode support.
 - Rebuilt the reader, subtitle editor and voice library with Ant Design. Scripts and presets sit together, with voice previews and playback settings alongside them on wide screens.
 - Switching interface languages before reloading now preserves the subtitle project. Bundle checks verify the subtitle encoding detector and decoding results.
 

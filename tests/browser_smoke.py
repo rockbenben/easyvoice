@@ -191,3 +191,26 @@ def test_existing_reader_preferences_and_keyboard_controls(url):
         expect(page.locator(".panel .ant-segmented-item-selected").first).to_have_text("生动")
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         browser.close()
+
+
+def test_storage_blocked(url):
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=pw.chromium.executable_path)
+        page = browser.new_page(locale="zh-TW")
+        page.add_init_script("""
+          Object.defineProperty(window, "localStorage", {
+            get() { throw new DOMException("Blocked", "SecurityError"); }
+          });
+        """)
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.goto(url)
+        expect(page.locator("html")).to_have_attribute("lang", "zh-Hant")
+        page.get_by_text("EN", exact=True).click(timeout=5000)
+        expect(page.locator("html")).to_have_attribute("lang", "en")
+        expect(page.locator(".panel")).to_be_visible()
+        assert not errors
+        page.route("**/api/init", lambda route: route.abort())
+        page.reload()
+        expect(page.locator(".closed-view")).to_contain_text("連線失敗")
+        browser.close()
