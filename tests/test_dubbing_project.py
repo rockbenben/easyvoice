@@ -20,8 +20,9 @@ def test_split_speaker_ignores_incidental_colons():
     from app import dubbing_project as dp
     # 多词短语(含空格) → 不是说话人，整句保留
     assert dp.split_speaker("Meeting at 12:30 PM") == (None, "Meeting at 12:30 PM")
-    # 纯数字前缀(时间) → 不是说话人
+    # 纯数字前缀(时间)与 URL → 不是说话人
     assert dp.split_speaker("12:30 PM 开会") == (None, "12:30 PM 开会")
+    assert dp.split_speaker("https://example.com/demo") == (None, "https://example.com/demo")
     # 真说话人(单词、非数字)仍然识别
     assert dp.split_speaker("张三：你好") == ("张三", "你好")
     assert dp.split_speaker("John: hi") == ("John", "hi")
@@ -204,3 +205,54 @@ def test_generate_all_retries_error_cue(tmp_path, monkeypatch):
     p["cues"][0]["status"] = "error"       # 之前失败
     dp.generate_all(p)
     assert p["cues"][0]["status"] == "ok"  # 重点生成时被重试并成功
+
+
+def test_cue_cache_layout_and_source_name_in_assemble(tmp_path, monkeypatch):
+    from pathlib import Path
+    from app import dubbing_project as dp
+    import numpy as np
+
+    monkeypatch.setattr(dp.config, "OUTPUTS_DIR", tmp_path)
+    monkeypatch.setattr(dp.voice_library, "get_audio_path", lambda vid: "r.wav")
+    monkeypatch.setattr(dp.tts_engine, "synthesize_one",
+                        lambda *a, **k: (np.full(2400, 0.2, np.float32), 24000))
+
+    p = dp.build_project("1\n00:00:01,000 --> 00:00:02,000\n你好\n", "chinese", "v0",
+                         source_name="会议录音 2026-10-26")
+    dp.generate_all(p)
+    cue_path = Path(p["cues"][0]["audio_path"])
+    assert cue_path.name == "cue_001.wav"
+    assert cue_path.parent.parent == tmp_path / "_cache"
+
+    wav, srt = dp.assemble(p)
+    assert Path(wav).name == "会议录音 2026-10-26_dub.wav"
+    assert Path(srt).name == "会议录音 2026-10-26_dub.srt"
+    assert {x.name for x in tmp_path.iterdir()} == {
+        "_cache", "会议录音 2026-10-26_dub.wav", "会议录音 2026-10-26_dub.srt",
+    }
+
+
+def test_funasr_speaker_prefixes_and_renames():
+    from app import dubbing_project as dp
+
+    for header, seq, sep in [("", "1\n", ","), ("WEBVTT\n\n", "", ".")]:
+        content = (f"{header}{seq}00:00:00{sep}120 --> 00:00:01{sep}250\n[spk0] 大家好。\n\n"
+                   f"00:00:02{sep}000 --> 00:00:03{sep}220\n[Jane Doe] Welcome: everyone!\n\n"
+                   f"00:00:03{sep}540 --> 00:00:04{sep}190\n[主持人] 再见。\n")
+        project = dp.build_project(content, "auto", "v")
+        assert project["speakers"] == {"spk0": "v", "Jane Doe": "v", "主持人": "v"}
+        assert [(c["speaker"], c["text"], c["start"], c["end"]) for c in project["cues"]] == [
+            ("spk0", "大家好。", .12, 1.25),
+            ("Jane Doe", "Welcome: everyone!", 2, 3.22),
+            ("主持人", "再见。", 3.54, 4.19),
+        ]
+        plain = dp.build_project(content, "auto", "v", detect_speakers=False)
+        assert list(plain["speakers"]) == [dp.DEFAULT_SPEAKER]
+        assert plain["cues"][0]["text"] == "[spk0] 大家好。"
+
+
+def test_brackets_without_speakers_stay_in_dialogue():
+    from app import dubbing_project as dp
+
+    for line in ["[Music] Hello", "[掌声] 大家好", "[spk0]", "[注]正文", "[ ] text"]:
+        assert dp.split_speaker(line) == (None, line)

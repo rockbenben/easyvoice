@@ -1,6 +1,6 @@
 def test_build_mux_cmd_replace_and_keep(monkeypatch):
     from app import video_mux as vm
-    monkeypatch.setattr(vm.tts_engine, "_ffmpeg_exe", lambda: "FF")
+    monkeypatch.setattr(vm.audio, "_ffmpeg_exe", lambda: "FF")
     rep = vm.build_mux_cmd("v.mp4", "a.wav", "o.mp4", keep_original=False)
     assert rep[0] == "FF"
     assert "-map" in rep and "0:v" in rep and "1:a" in rep and "copy" in rep
@@ -17,7 +17,7 @@ def test_build_mux_cmd_replace_and_keep(monkeypatch):
 def test_mux_returns_none_when_ffmpeg_fails(tmp_path, monkeypatch):
     from app import video_mux as vm
     monkeypatch.setattr(vm.config, "OUTPUTS_DIR", tmp_path)
-    monkeypatch.setattr(vm.tts_engine, "_ffmpeg_exe", lambda: "FF")
+    monkeypatch.setattr(vm.audio, "_ffmpeg_exe", lambda: "FF")
 
     def _boom(*a, **k):
         raise FileNotFoundError("no ffmpeg")
@@ -29,14 +29,32 @@ def test_mux_returns_none_when_ffmpeg_fails(tmp_path, monkeypatch):
 def test_mux_returns_path_on_success(tmp_path, monkeypatch):
     from app import video_mux as vm
     monkeypatch.setattr(vm.config, "OUTPUTS_DIR", tmp_path)
-    monkeypatch.setattr(vm.tts_engine, "_ffmpeg_exe", lambda: "FF")
+    monkeypatch.setattr(vm.audio, "_ffmpeg_exe", lambda: "FF")
 
     class _OK:
         returncode = 0
 
     monkeypatch.setattr(vm.subprocess, "run", lambda *a, **k: _OK())
     out = vm.mux("v.mp4", "a.wav")
-    assert out and out.endswith(".mp4")
+    assert out and out.endswith("v_dub.mp4")
+    out2 = vm.mux("v.mp4", "a.wav")
+    assert out2 and out2.endswith("v_dub (2).mp4")
+
+
+def test_mux_names_after_video_and_cleans_up_on_failure(tmp_path, monkeypatch):
+    from pathlib import Path
+    from app import video_mux as vm
+
+    monkeypatch.setattr(vm.config, "OUTPUTS_DIR", tmp_path)
+    monkeypatch.setattr(vm.audio, "_ffmpeg_exe", lambda: "FF")
+
+    monkeypatch.setattr(vm.subprocess, "run", lambda *a, **k: type("R", (), {"returncode": 1, "stderr": b""})())
+    assert vm.mux(r"C:\clips\第一讲.mp4", "a.wav") is None
+    assert list(tmp_path.iterdir()) == []
+
+    monkeypatch.setattr(vm.subprocess, "run", lambda *a, **k: type("R", (), {"returncode": 0})())
+    out = vm.mux(r"C:\clips\第一讲.mp4", "a.wav", source_name="字幕名")
+    assert out and Path(out).name == "第一讲_dub.mp4"
 
 
 def test_mux_returns_none_when_outdir_unwritable(monkeypatch):
@@ -66,7 +84,7 @@ def test_mux_keep_preserves_video_duration(tmp_path, monkeypatch, original_sec, 
     ffprobe = shutil.which("ffprobe")
     if not ffmpeg or not ffprobe:
         pytest.skip("requires ffmpeg and ffprobe")
-    monkeypatch.setattr(vm.tts_engine, "_ffmpeg_exe", lambda: ffmpeg)
+    monkeypatch.setattr(vm.audio, "_ffmpeg_exe", lambda: ffmpeg)
     monkeypatch.setattr(vm.config, "OUTPUTS_DIR", tmp_path)
     video = tmp_path / "video.mp4"
     dub = tmp_path / "dub.wav"

@@ -12,6 +12,7 @@ from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 VARIANTS = ("cpu", "gpu")
+VARIANT_TAGS = {"cpu": "cpu", "gpu": "cuda"}
 PART_SIZE = 1_900_000_000
 ASSET_LIMIT = 2_000_000_000
 VERSION = r"v(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)"
@@ -31,7 +32,11 @@ def release_notes(root, tag):
 
 
 def bundle_name(version, variant):
-    return f"EasyVoice-{version}" + ("-cpu" if variant == "cpu" else "")
+    return f"easyvoice-{version}-{VARIANT_TAGS[variant]}-win-x64"
+
+
+def merge_script_name(stem):
+    return f"{stem}-merge.bat"
 
 
 def digest(path):
@@ -59,13 +64,13 @@ def variant_assets(directory, version, variant):
     stem = bundle_name(version, variant)
     archive = directory / f"{stem}.zip"
     parts = sorted(directory.glob(f"{archive.name}.*"))
-    merge = directory / "merge-and-extract.bat"
+    merge = directory / merge_script_name(stem)
     if archive.is_file():
         if parts or (variant == "gpu" and merge.exists()):
             raise ValueError(f"Mixed ZIP and split volumes: {stem}")
         files = [archive]
     else:
-        expected = [f"{archive.name}.{i:02d}" for i in range(1, len(parts) + 1)]
+        expected = [f"{archive.name}.{i:03d}" for i in range(1, len(parts) + 1)]
         if variant != "gpu" or len(parts) < 2 or [p.name for p in parts] != expected:
             raise ValueError(f"Missing ZIP or non-contiguous volumes: {stem}")
         if not merge.is_file() or merge.read_text(encoding="ascii") != merge_script(stem, parts):
@@ -80,7 +85,7 @@ def variant_assets(directory, version, variant):
 def manifest(directory, version, variant, *, write=False):
     files = variant_assets(directory, version, variant)
     sums = {path.name: digest(path) for path in files}
-    path = directory / f"SHA256SUMS-{variant}.txt"
+    path = directory / f"SHA256SUMS-{VARIANT_TAGS[variant]}.txt"
     content = "".join(f"{sha}  {name}\n" for name, sha in sums.items())
     if write:
         path.write_text(content, encoding="ascii", newline="\n")
@@ -113,7 +118,7 @@ def stage_archive(archive, destination, version, variant):
         parts = []
         with archive.open("rb") as source:
             for i, offset in enumerate(range(0, size, PART_SIZE), 1):
-                path = destination / f"{archive.name}.{i:02d}"
+                path = destination / f"{archive.name}.{i:03d}"
                 with path.open("xb") as target:
                     remaining = min(PART_SIZE, size - offset)
                     while remaining:
@@ -123,7 +128,7 @@ def stage_archive(archive, destination, version, variant):
                         target.write(chunk)
                         remaining -= len(chunk)
                 parts.append(path)
-        (destination / "merge-and-extract.bat").write_text(
+        (destination / merge_script_name(stem)).write_text(
             merge_script(stem, parts), encoding="ascii", newline="\r\n"
         )
     manifest(destination, version, variant, write=True)
@@ -134,7 +139,7 @@ def smoke_test(archive, version, variant):
     if archive.name != f"{stem}.zip":
         raise ValueError(f"Expected {stem}.zip")
     required = (
-        "Start EasyVoice.bat", "app_main.py", "runtime/python.exe", "runtime/Scripts/conda-unpack.exe",
+        "Start EasyVoice.bat", "app_main.py", "frontend/dist/index.html", "app/api.py", "runtime/python.exe", "runtime/Scripts/conda-unpack.exe",
         "ffmpeg/ffmpeg.exe", "ffmpeg/ffprobe.exe", "ffmpeg/COPYING.GPLv3.txt",
         "THIRD-PARTY-NOTICES.txt",
     )

@@ -1,0 +1,365 @@
+import { useEffect, useState } from "react";
+import {
+  subtitles,
+  reloading,
+  type ModelId,
+  type Files,
+  type Project,
+  type Cue,
+} from "./api";
+import { Language, Model, VoiceRow, Pick, Result, useDesk } from "./shared";
+const timestamp = (s: number) => new Date(s * 1000).toISOString().slice(11, 23);
+export function Subtitles() {
+  const { data, t, label, selected, run, busy, notice, progress } = useDesk();
+  const [lang, language] = useState("auto");
+  const [model, quality] = useState<ModelId>(
+    data.gpu && data.quality ? "1.7b" : "0.6b",
+  );
+  const [file, setFile] = useState<File>();
+  const [detect, toggle] = useState(true);
+  const [project, set] = useState<Project>();
+  const [draft, edit] = useState<Cue>();
+  const [video, pick] = useState<File>();
+  const [keep, mix] = useState(false);
+  const [files, show] = useState<Files>();
+  const [stopping, stop] = useState(false);
+  useEffect(() => {
+    if (!reloading) return;
+    run(async () => {
+      // The original generation can still own the page lock after a reload.
+      for (;;) {
+        try {
+          const saved = await subtitles.restore();
+          if (!saved) return;
+          const { source, filename, detect, model, ...project } = saved;
+          set(project);
+          setFile(new File([source], filename));
+          language(project.lang);
+          toggle(detect);
+          if (model) quality(model);
+          show(project.files ?? undefined);
+          return;
+        } catch (e) {
+          if (!(e instanceof Error) || e.message !== "btn.generating") throw e;
+          await new Promise((resolve) => setTimeout(resolve, 500));
+        }
+      }
+    }, "generate");
+  }, []);
+  const cues = project?.cues || [];
+  const current = draft && cues[draft.idx];
+  const dirty =
+    current &&
+    draft &&
+    (current.text !== draft.text.trim() || current.speaker !== draft.speaker);
+  const pending = cues.filter((c) => c.status !== "ok").length;
+  const generating = busy === "generate";
+  const roles = Object.keys(project?.speakers || {});
+  const speaker = (s: string) => (s === "默认" ? t("sub.default") : s);
+  useEffect(() => {
+    const cue = progress?.cue;
+    if (generating && cue)
+      set((p) => {
+        if (!p || p.cues[cue.idx]?.status === cue.status) return p;
+        const cues = p.cues.slice();
+        cues[cue.idx] = cue;
+        return { ...p, cues };
+      });
+  }, [progress, generating]);
+  function parse(f: File, detectRoles: boolean) {
+    run(async () => {
+      toggle(detectRoles);
+      const p = await subtitles
+        .parse(f, lang, selected, detectRoles)
+        .catch((error) => {
+          toggle(detect);
+          throw error;
+        });
+      set(p);
+      setFile(f);
+      edit(undefined);
+      show(undefined);
+      pick(undefined);
+    });
+  }
+  function change(request: () => Promise<Project>, editing = false) {
+    run(async () => {
+      const p = await request();
+      language(p.lang);
+      set(p);
+      show(p.files ?? undefined);
+      if (editing && draft) edit(p.cues[draft.idx]);
+      if (p.error) notice(t(p.error));
+    });
+  }
+  function generate() {
+    if (dirty) return notice(t("sub.unsaved"));
+    if (!pending) return notice(t("sub.all_done"));
+    run(async () => {
+      stop(false);
+      show(undefined);
+      const p = await subtitles.generate(model);
+      set(p);
+      show(p.files ?? undefined);
+      if (p.error) notice(t(p.error));
+      else if (p.stopped) notice(t("sub.stopped"));
+      else if (p.failed) notice(t("sub.gen_failed_n", { n: p.failed }));
+    }, "generate");
+  }
+  return (
+    <>
+      <fieldset disabled={!!busy} className="desk sub">
+        <article>
+          <h2>{t("sub.step1")}</h2>
+          <p>{t("sub.guide")}</p>
+          <Pick
+            file={file}
+            title={t(file ? "sub.replace_file" : "sub.file")}
+            accept=".vtt,.lrc,.srt"
+            onPick={(f) => parse(f, detect)}
+          />
+          {file && (
+            <button
+              className="link"
+              onClick={() =>
+                run(async () => {
+                  await subtitles.clear();
+                  setFile(undefined);
+                  set(undefined);
+                  edit(undefined);
+                  show(undefined);
+                  pick(undefined);
+                })
+              }
+            >
+              × {t("edit.cancel")}
+            </button>
+          )}
+          <label title={t("sub.detect_speakers_info")}>
+            <input
+              type="checkbox"
+              checked={detect}
+              onChange={(e) =>
+                file ? parse(file, e.target.checked) : toggle(e.target.checked)
+              }
+            />
+            {t("sub.detect_speakers")}
+          </label>
+          <div className="row">
+            <h3>{t("field.lang")}</h3>
+            <Language
+              value={lang}
+              onChange={(lang) =>
+                project
+                  ? change(() => subtitles.language(lang))
+                  : language(lang)
+              }
+            />
+          </div>
+          <Model value={model} onChange={quality} />
+          <section>
+            <h3>{t("sub.roles")}</h3>
+            {roles.length
+              ? roles.map((s) => (
+                  <label key={s}>
+                    {speaker(s)}
+                    <select
+                      value={project!.speakers[s]}
+                      onChange={(e) =>
+                        change(() => subtitles.role(s, e.target.value))
+                      }
+                    >
+                      {!data.voices.some(
+                        (v) => v.id === project!.speakers[s],
+                      ) && (
+                        <option value={project!.speakers[s]}>
+                          {t("err.need_voice")}
+                        </option>
+                      )}
+                      {data.voices.map((v) => (
+                        <option key={v.id} value={v.id}>
+                          {label(v.name)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ))
+              : data.voices.map((v) => <VoiceRow key={v.id} voice={v} />)}
+          </section>
+        </article>
+        {project && (
+          <div>
+            <article>
+              <h2>{t("sub.step2")}</h2>
+              <p>
+                {t("sub.parsed_done", {
+                  n: cues.length,
+                  m: (
+                    cues.reduce((a, c) => Math.max(a, c.end), 0) / 60
+                  ).toFixed(1),
+                })}
+                {project.dropped > 0 &&
+                  " · " + t("sub.dropped", { d: project.dropped })}
+              </p>
+              <div className="table">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>#</th>
+                      <th>↦</th>
+                      <th>{t("sub.col_speaker")}</th>
+                      <th>{t("sub.col_text")}</th>
+                      <th>{t("sub.col_status")}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {cues.map((c) => (
+                      <tr
+                        key={c.idx}
+                        aria-selected={c.idx === draft?.idx}
+                        tabIndex={0}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") e.currentTarget.click();
+                        }}
+                        onClick={() => {
+                          if (busy) return;
+                          if (dirty) return notice(t("sub.unsaved"));
+                          edit(c);
+                        }}
+                      >
+                        <td>{c.idx + 1}</td>
+                        <td>
+                          {timestamp(c.start)}
+                          <br />
+                          {timestamp(c.end)}
+                        </td>
+                        <td>{speaker(c.speaker)}</td>
+                        <td>{c.text}</td>
+                        <td>{t("st." + c.status)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              {draft && current ? (
+                <section>
+                  <h3>
+                    {t("sub.edit_title")} · {draft.idx + 1}
+                  </h3>
+                  <textarea
+                    value={draft.text}
+                    onChange={(e) => edit({ ...draft, text: e.target.value })}
+                  />
+                  <div className="row">
+                    <select
+                      value={draft.speaker}
+                      onChange={(e) =>
+                        edit({ ...draft, speaker: e.target.value })
+                      }
+                    >
+                      {roles.map((s) => (
+                        <option key={s} value={s}>
+                          {speaker(s)}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      onClick={() => change(() => subtitles.edit(draft), true)}
+                    >
+                      {t("sub.save_only")}
+                    </button>
+                    <button
+                      onClick={() =>
+                        change(
+                          () =>
+                            subtitles.edit({ ...draft, model, reroll: true }),
+                          true,
+                        )
+                      }
+                    >
+                      {t("sub.save_reroll")}
+                    </button>
+                    <button onClick={() => edit(undefined)}>
+                      {t("edit.cancel")}
+                    </button>
+                  </div>
+                  {current.audio && <audio controls src={current.audio} />}
+                </section>
+              ) : (
+                <p>{t("sub.select_hint")}</p>
+              )}
+              <div className="row">
+                <button className="primary" onClick={generate}>
+                  {generating
+                    ? t("btn.generating")
+                    : pending
+                      ? t("sub.gen_all_n", { n: pending })
+                      : t("sub.gen_all")}
+                </button>
+                {generating &&
+                  progress &&
+                  t("prog.cues", { d: progress.done, t: progress.total })}
+              </div>
+            </article>
+            {(files || pending < cues.length) && (
+              <article>
+                <h2>{t("sub.step3")}</h2>
+                {files && <Result files={files} />}
+                <Pick
+                  file={video}
+                  accept="video/*"
+                  title={t("sub.video_opt")}
+                  onPick={pick}
+                />
+                <div className="row">
+                  {video && (
+                    <>
+                      <button onClick={() => pick(undefined)}>
+                        {t("edit.cancel")}
+                      </button>
+                      <select
+                        value={String(keep)}
+                        onChange={(e) => mix(e.target.value === "true")}
+                      >
+                        <option value="false">{t("sub.mux_replace")}</option>
+                        <option value="true">{t("sub.mux_keep")}</option>
+                      </select>
+                    </>
+                  )}
+                  <button
+                    onClick={() =>
+                      dirty
+                        ? notice(t("sub.unsaved"))
+                        : run(async () =>
+                            show(await subtitles.export(keep, video)),
+                          )
+                    }
+                  >
+                    {t("sub.export")}
+                  </button>
+                </div>
+              </article>
+            )}
+          </div>
+        )}
+      </fieldset>
+      {generating && (
+        <button
+          className="stop"
+          disabled={stopping || !progress}
+          onClick={async () => {
+            stop(true);
+            try {
+              await subtitles.stop();
+            } catch {
+              stop(false);
+              notice(t("err.connection"));
+            }
+          }}
+        >
+          {t(stopping ? "btn.stopping" : "sub.stop")}
+        </button>
+      )}
+    </>
+  );
+}

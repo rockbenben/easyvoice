@@ -1,13 +1,13 @@
 # app/video_mux.py
 import subprocess
-import uuid
-from app import config, tts_engine
+from app import config, output_files
+from app.engine import audio
 
 
 def build_mux_cmd(video_path, audio_path, out_path,
                   keep_original=False, original_volume=0.15):
     """构造 ffmpeg 命令：替换原声(默认) 或 保留原声压低后与配音混合。"""
-    ff = tts_engine._ffmpeg_exe()
+    ff = audio._ffmpeg_exe()
     if keep_original:
         return [ff, "-y", "-i", video_path, "-i", audio_path,
                 "-filter_complex",
@@ -22,11 +22,14 @@ def build_mux_cmd(video_path, audio_path, out_path,
             "-af", "apad", "-shortest", out_path]
 
 
-def mux(video_path, audio_path, keep_original=False, original_volume=0.15):
+def mux(video_path, audio_path, keep_original=False, original_volume=0.15, source_name=""):
     """把配音合进视频，输出 mp4。ffmpeg 缺失/失败/输出目录不可写 → 返回 None（调用方降级为只给 wav+srt）。"""
+    out_file = None
     try:
-        config.OUTPUTS_DIR.mkdir(parents=True, exist_ok=True)
-        out_path = str(config.OUTPUTS_DIR / f"dub_{uuid.uuid4().hex[:8]}.mp4")
+        preferred = output_files.source_stem(video_path) or output_files.source_stem(source_name)
+        stem = output_files.dub_output_stem(preferred, fallback="dub")
+        out_file = output_files.unique_output_paths(config.OUTPUTS_DIR, stem, (".mp4",))[0]
+        out_path = str(out_file)
         cmd = build_mux_cmd(video_path, audio_path, out_path, keep_original, original_volume)
         r = subprocess.run(cmd, capture_output=True, timeout=1800)
         # 若原视频不含音轨，ffmpeg 会报滤镜绑定错误（matches no streams）。
@@ -41,4 +44,9 @@ def mux(video_path, audio_path, keep_original=False, original_volume=0.15):
             return out_path
     except Exception:
         pass
+    if out_file is not None:
+        try:
+            out_file.unlink(missing_ok=True)
+        except OSError:
+            pass
     return None

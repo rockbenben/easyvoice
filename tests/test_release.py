@@ -62,33 +62,41 @@ def test_release_requires_matching_bilingual_notes(release, changelogs):
 
 
 def test_split_assets_reproduce_original_archive(release, assets):
-    parts = sorted(assets.glob(f"EasyVoice-{TAG}.zip.*"))
-    assert len(parts) == 3
-    original = assets.parent / f"EasyVoice-{TAG}.zip"
+    stem = release.bundle_name(TAG, "gpu")
+    assert stem == f"easyvoice-{TAG}-cuda-win-x64"
+    assert release.bundle_name(TAG, "cpu") == f"easyvoice-{TAG}-cpu-win-x64"
+    parts = sorted(assets.glob(f"{stem}.zip.*"))
+    assert [p.name for p in parts] == [f"{stem}.zip.001", f"{stem}.zip.002", f"{stem}.zip.003"]
+    assert (assets / f"{stem}-merge.bat").is_file()
+    assert (assets / "SHA256SUMS-cpu.txt").is_file()
+    assert (assets / "SHA256SUMS-cuda.txt").is_file()
+    original = assets.parent / f"{stem}.zip"
     assert b"".join(p.read_bytes() for p in parts) == original.read_bytes()
     assert release.check_assets(assets, TAG).keys() == {p.name for p in assets.iterdir()}
 
 
 @pytest.mark.skipif(os.name != "nt", reason="Windows merge script")
-def test_generated_merge_script_extracts_and_keeps_parts(assets):
-    parts = sorted(assets.glob(f"EasyVoice-{TAG}.zip.*"))
-    result = subprocess.run(["cmd.exe", "/d", "/c", "merge-and-extract.bat"],
+def test_generated_merge_script_extracts_and_keeps_parts(release, assets):
+    stem = release.bundle_name(TAG, "gpu")
+    parts = sorted(assets.glob(f"{stem}.zip.*"))
+    result = subprocess.run(["cmd.exe", "/d", "/c", f"{stem}-merge.bat"],
                             cwd=assets, stdin=subprocess.DEVNULL, capture_output=True, timeout=30)
     assert result.returncode == 0, result.stdout + result.stderr
-    assert (assets / f"EasyVoice-{TAG}" / "sample.wav").read_bytes() == b"playable fixture" * 350
+    assert (assets / stem / "sample.wav").read_bytes() == b"playable fixture" * 350
     assert all(path.is_file() for path in parts)
     assert not list(assets.glob("*.partial"))
 
 
 @pytest.mark.parametrize("damage", ["missing-part", "bad-digest", "bad-merge", "extra-asset"])
 def test_release_rejects_incomplete_or_modified_assets(release, assets, damage):
-    part = assets / f"EasyVoice-{TAG}.zip.01"
+    stem = release.bundle_name(TAG, "gpu")
+    part = assets / f"{stem}.zip.001"
     if damage == "missing-part":
         part.unlink()
     elif damage == "bad-digest":
         part.write_bytes(b"modified")
     elif damage == "bad-merge":
-        (assets / "merge-and-extract.bat").write_bytes(b"invalid")
+        (assets / f"{stem}-merge.bat").write_bytes(b"invalid")
     else:
         (assets / "unexpected.zip").touch()
     with pytest.raises(ValueError):

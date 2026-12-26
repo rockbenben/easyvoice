@@ -1,0 +1,225 @@
+import { createContext, useContext, useRef, useState, useEffect } from "react";
+import { Download, Play, Square, Upload } from "lucide-react";
+import type { Files, Init, Translate, Voice, Progress, ModelId } from "./api";
+import { service } from "./api";
+
+export const Context = createContext<{
+  t: Translate;
+  label: (name: string) => string;
+  data: Init;
+  busy: string;
+  progress?: Progress;
+  run: (task: () => Promise<void>, kind?: string) => void;
+  notice: (message: string) => void;
+  select: (id: string) => void;
+  selected: string;
+  listen: (id?: string) => void;
+  playing?: string;
+}>(null!);
+export const useDesk = () => useContext(Context);
+export function usePlayer() {
+  const audio = useRef<HTMLAudioElement | null>(null);
+  const [playing, set] = useState<string>();
+  function listen(id?: string) {
+    audio.current?.pause();
+    set(undefined);
+    if (!id || id === playing) return;
+    const a = (audio.current = new Audio("/api/voices/" + id));
+    set(id);
+    a.onended = () => {
+      if (audio.current === a) set(undefined);
+    };
+    a.play().catch(() => {
+      if (audio.current === a) set(undefined);
+    });
+  }
+  return { listen, playing };
+}
+export function useProgress(busy: string) {
+  const [progress, set] = useState<Progress>();
+  useEffect(() => {
+    set(undefined);
+    if (!["speech", "generate"].includes(busy)) return;
+    let alive = true,
+      timer: number;
+    async function poll() {
+      try {
+        const p = await service.progress();
+        if (alive && p?.total)
+          set((prev) => (prev?.done === p.done ? prev : p));
+      } catch {}
+      if (alive) timer = window.setTimeout(poll, 450);
+    }
+    poll();
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
+  }, [busy]);
+  return progress;
+}
+export function Language({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (lang: string) => void;
+}) {
+  const { t, data } = useDesk();
+  return (
+    <select
+      aria-label={t("field.lang")}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+    >
+      <option value="auto">{t("console.lang_auto")}</option>
+      {data.languages.map((l) => (
+        <option key={l.code} value={l.code}>
+          {t(l.label_key)}
+        </option>
+      ))}
+    </select>
+  );
+}
+export function Model({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (model: ModelId) => void;
+}) {
+  const { data, t } = useDesk();
+  return (
+    data.gpu && (
+      <section>
+        <h3>{t("model.title")}</h3>
+        <div className="options">
+          {(["0.6b", "1.7b"] as const).map((m, i) => (
+            <button
+              key={m}
+              aria-pressed={value === m}
+              onClick={() => onChange(m)}
+            >
+              {t(i ? "model.quality" : "model.fast")}
+            </button>
+          ))}
+        </div>
+        {value === "1.7b" && !data.quality && (
+          <small>{t("model.dl_hint")}</small>
+        )}
+      </section>
+    )
+  );
+}
+export function VoiceRow({ voice }: { voice: Voice }) {
+  const { t, label, select, selected, listen, playing } = useDesk();
+  const title = label(voice.name);
+  const parts = title.match(/^(.+?)\s*[（(]([^）)]+)[）)]$/);
+  const name = parts?.[1] || title;
+  const detail = parts?.[2];
+  const active = voice.id === selected;
+  return (
+    <div className={"voice " + (active ? "active" : "")}>
+      <button
+        className="identity"
+        aria-pressed={active}
+        onClick={() => select(voice.id)}
+      >
+        <span className="wave">
+          {[8, 15, 22, 12, 18, 9].map((n, i) => (
+            <i key={i} style={{ height: n }} />
+          ))}
+        </span>
+        <span>
+          {name}
+          {detail && <small>{detail}</small>}
+        </span>
+      </button>
+      <button
+        className="play"
+        aria-label={t("voice.ref_preview") + " " + name}
+        onClick={() => listen(voice.id)}
+      >
+        {playing === voice.id ? (
+          <Square fill="currentColor" />
+        ) : (
+          <Play fill="currentColor" />
+        )}
+      </button>
+    </div>
+  );
+}
+export function Result({ files }: { files: Files }) {
+  const { t, listen } = useDesk();
+  return (
+    <div className="result">
+      <audio onPlay={() => listen()} controls src={files.wav} />
+      <div className="row">
+        <a download href={files.wav}>
+          <Download />
+          WAV
+        </a>
+        {files.srt && (
+          <a download href={files.srt}>
+            <Download />
+            SRT
+          </a>
+        )}
+        {files.video && (
+          <a download href={files.video}>
+            <Download />
+            MP4
+          </a>
+        )}
+      </div>
+      {files.video && <video controls src={files.video} />}
+      {Boolean(files.skipped) && (
+        <small>{t("sub.export_skipped", { n: files.skipped! })}</small>
+      )}
+      {files.video === null && <small>{t("sub.mux_failed")}</small>}
+    </div>
+  );
+}
+export function Pick({
+  file,
+  accept,
+  onPick,
+  title,
+}: {
+  file?: File;
+  accept: string;
+  onPick: (f: File) => void;
+  title: string;
+}) {
+  const input = useRef<HTMLInputElement>(null);
+  const { t } = useDesk();
+  return (
+    <>
+      <input
+        hidden
+        type="file"
+        ref={input}
+        accept={accept}
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          if (f) onPick(f);
+          e.target.value = "";
+        }}
+      />
+      <button
+        className="pick"
+        onClick={() => input.current?.click()}
+        onDragOver={(e) => e.preventDefault()}
+        onDrop={(e) => {
+          e.preventDefault();
+          if (!e.currentTarget.matches(":disabled") && e.dataTransfer.files[0])
+            onPick(e.dataTransfer.files[0]);
+        }}
+      >
+        <Upload />
+        {file?.name || title}
+        <small>{file ? title : t("file.choose")}</small>
+      </button>
+    </>
+  );
+}

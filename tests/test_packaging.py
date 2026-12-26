@@ -18,7 +18,7 @@ def test_build_rejects_broken_runtime_before_clearing_stage(tmp_path):
         pytest.skip("requires PowerShell")
     shutil.copyfile(ROOT / "build.ps1", tmp_path / "build.ps1")
     (tmp_path / "app").mkdir()
-    (tmp_path / "app" / "ui.py").touch()
+    (tmp_path / "app" / "api.py").touch()
     (tmp_path / "Start EasyVoice.bat").touch()
     conda = tmp_path / "conda"
     (conda / "condabin").mkdir(parents=True)
@@ -26,7 +26,7 @@ def test_build_rejects_broken_runtime_before_clearing_stage(tmp_path):
     env = conda / "envs" / "easyvoice"
     env.mkdir(parents=True)
     shutil.copyfile(shutil.which("where.exe"), env / "python.exe")
-    stage = tmp_path / "dist" / "EasyVoice-test"
+    stage = tmp_path / "dist" / "easyvoice-test-cuda-win-x64"
     stage.mkdir(parents=True)
     sentinel = stage / "previous-build"
     sentinel.touch()

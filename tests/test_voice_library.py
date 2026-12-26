@@ -68,6 +68,16 @@ def test_move_voice_missing_raises(tmp_path, monkeypatch):
     with pytest.raises(KeyError):
         vl.move_voice("nope", -1)
 
+
+def test_reorder_voices_preserves_unlisted_and_ignores_unknown(tmp_path, monkeypatch):
+    monkeypatch.setattr(vl.config, "VOICES_DIR", tmp_path)
+    src = tmp_path / "src.wav"; _make_wav(src)
+    a = vl.add_voice("A", str(src), front=False)
+    b = vl.add_voice("B", str(src), front=False)
+    c = vl.add_voice("C", str(src), front=False)
+    vl.reorder_voices([c["id"], "unknown", a["id"], c["id"]])
+    assert [v["name"] for v in vl.list_voices()] == ["C", "A", "B"]
+
 def test_set_ref_text_persists_and_strips(tmp_path, monkeypatch):
     monkeypatch.setattr(vl.config, "VOICES_DIR", tmp_path)
     src = tmp_path / "src.wav"; _make_wav(src)

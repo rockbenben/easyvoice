@@ -10,3 +10,5 @@ dist/
 runtime.zip
 ffmpeg/
 .qoder-credits/
+
+node_modules/

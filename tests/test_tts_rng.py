@@ -10,6 +10,7 @@ import pytest
 import soundfile as sf
 
 from app import tts_engine as te
+from app.engine import inference
 
 
 TEXT = "A" * 200 + "B" * 200 + "C" * 200
@@ -78,8 +79,8 @@ def _install_model(monkeypatch, tmp_path, torch_states, use_cuda=False):
                 raise RuntimeError("inference failed")
             return [np.asarray(samples, dtype=np.float32) / 32768], 24000
 
-    monkeypatch.setattr(te, "_cuda_available", lambda: use_cuda)
-    monkeypatch.setattr(te, "_load", lambda *args: Model())
+    monkeypatch.setattr(inference, "_cuda_available", lambda: use_cuda)
+    monkeypatch.setattr(inference, "_load", lambda *args: Model())
     monkeypatch.setattr(te.config, "OUTPUTS_DIR", tmp_path)
 
 
@@ -143,3 +144,36 @@ def test_fixed_seed_failure_restores_rng_and_unseeded_cues_keep_advancing(monkey
         audio, _ = te.synthesize_one("cue", "english", "ref.wav", {"seed": 0, "model": "0.6b"})
         expected = [_draw(rng) for rng in reference for _ in range(2)]
         np.testing.assert_array_equal(audio * 32768, expected)
+
+
+def test_fixed_seed_unaffected_by_prompt_cache_miss_vs_hit(monkeypatch, tmp_path, torch_states):
+    from collections import OrderedDict
+
+    cpu, _cuda = torch_states
+    ref = tmp_path / "voice.wav"
+    ref.write_bytes(b"RIFF-seed-test")
+    monkeypatch.setattr(inference, "_PROMPT_CACHE", OrderedDict())
+    monkeypatch.setattr(inference, "_cuda_available", lambda: False)
+    monkeypatch.setattr(te.config, "OUTPUTS_DIR", tmp_path)
+
+    prompt_calls = []
+
+    class Model:
+        def create_voice_clone_prompt(self, ref_audio, x_vector_only_mode=False):
+            # 即使特征提取意外消耗了默认 RNG，也不得污染固定种子请求的采样序列
+            prompt_calls.append(ref_audio)
+            _draw(cpu)
+            return ["cached-prompt"]
+
+        def generate_voice_clone(self, text, **kwargs):
+            samples = [_draw(cpu) for _ in range(4)]
+            return [np.asarray(samples, dtype=np.float32) / 32768], 24000
+
+    model = Model()
+    monkeypatch.setattr(inference, "_load", lambda *args: model)
+
+    first, _ = te.synthesize_one("hello", "english", str(ref), {"seed": 123, "model": "0.6b"})
+    second, _ = te.synthesize_one("hello", "english", str(ref), {"seed": 123, "model": "0.6b"})
+    assert len(prompt_calls) == 1
+    np.testing.assert_array_equal(first, second)
+

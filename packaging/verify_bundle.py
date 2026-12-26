@@ -1,5 +1,6 @@
 """Exercise the extracted bundle with its own Python and DLLs."""
 
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -37,7 +38,15 @@ if local == config.MODEL_06B or not Path(local).samefile(sys.argv[1]):
 """, model_dir],
             check=True,
         )
-    app_main.ui.build_ui("zh-Hans")
+    from fastapi.testclient import TestClient
+    with TestClient(app_main.api.create_app()) as client:
+        index = client.get("/")
+        index.raise_for_status()
+        assets = re.findall(r'(?:src|href)="(/assets/[^"]+)"', index.text)
+        if not any(path.endswith(".js") for path in assets):
+            raise RuntimeError("Missing frontend entry point")
+        for asset in assets:
+            client.get(asset).raise_for_status()
     reference = config.ROOT / "app/assets/demo_voices/voice_en1.wav"
     wav = tts_engine.synthesize("EasyVoice is ready.", "english", str(reference), seed=42, max_new_tokens=96)
     audio, rate = sf.read(wav)

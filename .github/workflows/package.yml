@@ -113,6 +113,9 @@ jobs:
           }
           "BUILD_ROOT=$root" >> $env:GITHUB_ENV
           "CONDA_ROOT=$(Join-Path $root '.conda')" >> $env:GITHUB_ENV
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
       - uses: conda-incubator/setup-miniconda@v4
         with:
           miniforge-version: latest
@@ -144,14 +147,14 @@ jobs:
         working-directory: ${{ env.BUILD_ROOT }}
         shell: pwsh
         run: |
-          $suffix = if ($env:VARIANT -eq "cpu") { "-cpu" } else { "" }
+          $label = if ($env:VARIANT -eq "cpu") { "cpu" } else { "cuda" }
           $py = Join-Path $env:CONDA_ROOT "envs/easyvoice-build/python.exe"
           $env:PATH = "$(Join-Path (Split-Path $py) 'Library/bin');$env:PATH"
-          & $py packaging/release.py package --archive "dist/EasyVoice-$env:BUNDLE_VERSION$suffix.zip" --directory dist/release-assets --version $env:BUNDLE_VERSION --variant $env:VARIANT
+          & $py packaging/release.py package --archive "dist/easyvoice-$env:BUNDLE_VERSION-$label-win-x64.zip" --directory dist/release-assets --version $env:BUNDLE_VERSION --variant $env:VARIANT
           if ($LASTEXITCODE) { throw "Portable bundle verification failed" }
       - uses: actions/upload-artifact@v7
         with:
-          name: easyvoice-${{ matrix.variant }}-win-x64
+          name: easyvoice-${{ matrix.variant == 'cpu' && 'cpu' || 'cuda' }}-win-x64
           path: ${{ env.BUILD_ROOT }}/dist/release-assets/*
           if-no-files-found: error
           compression-level: 0

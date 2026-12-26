@@ -101,6 +101,25 @@ def move_voice(voice_id: str, delta: int) -> None:
             _write(items)
 
 
+def reorder_voices(ordered_ids: list) -> list:
+    """按给定 id 列表重排音色顺序；未知或重复 id 被忽略，未提及的现有音色追加在末尾（防并发丢失）。"""
+    with _LOCK:
+        items = _read()
+        by_id = {it["id"]: it for it in items}
+        seen = set()
+        reordered = []
+        for vid in ordered_ids or []:
+            if vid in by_id and vid not in seen:
+                reordered.append(by_id[vid])
+                seen.add(vid)
+        for it in items:
+            if it["id"] not in seen:
+                reordered.append(it)
+        if [it["id"] for it in reordered] != [it["id"] for it in items]:
+            _write(reordered)
+        return reordered
+
+
 def get_ref_text(voice_id: str) -> str:
     """读取旧 index.json 的 ref_text 兼容字段（ICL 克隆已移除，合成不使用）；
     不存在或未填则返回空串（不抛错）。"""

@@ -34,7 +34,21 @@ jobs:
 
       # 测试只用到这几样；torch / qwen-tts 在运行时才惰性导入，单测无需安装（也避免拉 GB 级依赖）
       - name: Install test deps
-        run: pip install -c requirements.txt gradio numpy soundfile opencc-python-reimplemented pytest
+        run: pip install -c requirements.txt fastapi uvicorn httpx pydantic python-multipart numpy soundfile opencc-python-reimplemented chardet pytest
 
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Build frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
       - name: Run tests
         run: pytest -q
+      - name: Browser smoke test
+        if: runner.os == 'Linux'
+        run: |
+          pip install playwright
+          python -m playwright install --with-deps chromium
+          python -m pytest -q tests/browser_smoke.py

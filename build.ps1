@@ -3,12 +3,12 @@
  build.ps1 - Stage 2: pack EasyVoice into an unzip-and-double-click bundle (Windows)
 ================================================================================
  Strategy: use conda-pack on the already-validated `easyvoice` conda env (Python
-       3.12 + CUDA torch + qwen-tts + gradio; torch falls back to CPU with no
+       3.12 + CUDA torch + qwen-tts + FastAPI; torch falls back to CPU with no
        NVIDIA GPU). Far more reliable than pip-installing torch / qwen-tts into
        a python-embed tree.
 
- Output (<Ver> is -Version; the CPU lite bundle appends a -cpu suffix):
-   dist\EasyVoice-<Ver>\          <- bundle directory (hand this to users as-is)
+ Output (<Ver> is -Version; <Arch> is cuda-win-x64 for GPU or cpu-win-x64 for CPU):
+   dist\easyvoice-<Ver>-<Arch>\   <- bundle directory (hand this to users as-is)
      |- runtime\                  <- embedded Python 3.12 + deps (conda-pack)
      |- app\  app_main.py         <- the program
      |- models\Qwen\...0___6B...  <- preinstalled 0.6B model weights (full bundle only)
@@ -18,7 +18,7 @@
      |- THIRD-PARTY-NOTICES.txt   <- third-party component license notices
      |- voices\ presets\ outputs\ <- empty user-data directories
      \- Start EasyVoice.bat       <- the only thing a user double-clicks
-   dist\EasyVoice-<Ver>.zip       <- archive (for hosting / distribution)
+   dist\easyvoice-<Ver>-<Arch>.zip <- archive (for hosting / distribution)
 
  Usage (from the project root, in PowerShell 7 on the base env):
      pwsh -File build.ps1 -Version v1.1.2
@@ -61,9 +61,9 @@ $PSNativeCommandUseErrorActionPreference = $false
 $ProjectRoot = $PSScriptRoot
 if ($Variant -eq "cpu") {
   if ($EnvName -eq "easyvoice") { $EnvName = "easyvoice-cpu" }   # use the CPU env unless told otherwise
-  $DistName    = "EasyVoice-$Version-cpu"
+  $DistName    = "easyvoice-$Version-cpu-win-x64"
 } else {
-  $DistName    = "EasyVoice-$Version"
+  $DistName    = "easyvoice-$Version-cuda-win-x64"
 }
 $Dist        = Join-Path $ProjectRoot "dist"
 $Stage       = Join-Path $Dist $DistName
@@ -190,9 +190,16 @@ $Stage = Assert-DistPath $Stage
 $CacheDir = Assert-DistPath $CacheDir
 if (-not (Test-Path $Conda))                              { throw "conda not found: $Conda (use -CondaRoot to point at the miniconda root)" }
 if (-not (Test-Path (Join-Path $EnvPath "python.exe")))   { throw "conda env '$EnvName' not found: $EnvPath" }
-if (-not (Test-Path (Join-Path $ProjectRoot "app\ui.py"))){ throw "run this from the project root (app\ui.py is missing)" }
+if (-not (Test-Path (Join-Path $ProjectRoot "app\api.py"))){ throw "run this from the project root (app\api.py is missing)" }
 if (-not (Test-Path (Join-Path $ProjectRoot "Start EasyVoice.bat"))) { throw "Start EasyVoice.bat is missing" }
 Test-RuntimeImports (Join-Path $EnvPath "python.exe") $ProjectRoot
+Push-Location (Join-Path $ProjectRoot "frontend")
+try {
+  & npm.cmd ci
+  if ($LASTEXITCODE) { throw "npm ci failed" }
+  & npm.cmd run build
+  if ($LASTEXITCODE) { throw "Frontend build failed" }
+} finally { Pop-Location }
 if (Get-NetTCPConnection -LocalPort 7860 -State Listen -ErrorAction SilentlyContinue) {
   Write-Warning "An app appears to be running on port 7860; close it before packing (it locks runtime files)."
 }
@@ -238,11 +245,13 @@ else               { Expand-Archive -Path $packZip -DestinationPath $RuntimeDir 
 Remove-Item -LiteralPath (Assert-DistPath $packZip) -Force
 if (-not (Test-Path (Join-Path $RuntimeDir "python.exe")))                 { throw "bad runtime extract: python.exe missing" }
 if (-not (Test-Path (Join-Path $RuntimeDir "Scripts\conda-unpack.exe")))   { throw "bad runtime extract: conda-unpack.exe missing" }
-Ok "runtime\ ready (Python 3.12 + torch + qwen-tts + gradio)"
+Ok "runtime\ ready (Python 3.12 + torch + qwen-tts + FastAPI)"
 
 # ---- 4. Copy the program + launcher ------------------------------------------
 Step 4 "Copy app/ and the launcher"
 Copy-Item (Join-Path $ProjectRoot "app")         (Join-Path $Stage "app") -Recurse -Force
+New-Item -ItemType Directory -Force -Path (Join-Path $Stage "frontend") | Out-Null
+Copy-Item (Join-Path $ProjectRoot "frontend\dist") (Join-Path $Stage "frontend\dist") -Recurse -Force
 Copy-Item (Join-Path $ProjectRoot "app_main.py") $Stage -Force
 # The bundled docs (README / DEVELOPMENT / CHANGELOG) link to these files and
 # images. Leave one out and the corresponding relative link points at a file
