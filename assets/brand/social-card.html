@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8" />
+<title>易声 EasyVoice — Social Preview</title>
+<style>
+  :root {
+    --card-width: 1280px;
+    --card-height: 640px;
+    --paper: #eef4f2;
+    --stage: #ffffff;
+    --divider: #cfe0da;
+    --ink: #0d261f;
+    --muted: #34524a;
+    --jade: #08684f;
+    --jade-soft: #e6f5ee;
+    --jade-line: #7cc7ad;
+    --seal-bracket: #b0f2db;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    width: var(--card-width);
+    height: var(--card-height);
+    overflow: hidden;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Noto Sans SC", "Segoe UI", "Microsoft YaHei UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .card {
+    width: var(--card-width);
+    height: var(--card-height);
+    display: grid;
+    grid-template-columns: 696px 584px;
+    grid-template-rows: var(--card-height);
+    background: var(--paper);
+  }
+
+  /* ---- Left: Bilingual Editorial ---- */
+  .editorial {
+    height: var(--card-height);
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    padding: 50px 52px 46px 64px;
+    background: var(--paper);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .seal {
+    width: 56px;
+    height: 56px;
+    border-radius: 14px;
+    background: var(--jade);
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+  }
+
+  .seal .char {
+    font-family: "Source Han Serif SC", "Noto Serif SC", Georgia, serif;
+    font-weight: 900;
+    font-size: 32px;
+    line-height: 1;
+    color: #ffffff;
+    transform: translateY(-1px);
+  }
+
+  .seal .bk {
+    position: absolute;
+    width: 11px;
+    height: 11px;
+    border-color: var(--seal-bracket);
+    border-style: solid;
+    border-width: 0;
+  }
+
+  .seal .bk-l {
+    top: 8px;
+    left: 8px;
+    border-top-width: 2px;
+    border-left-width: 2px;
+  }
+
+  .seal .bk-r {
+    bottom: 8px;
+    right: 8px;
+    border-bottom-width: 2px;
+    border-right-width: 2px;
+  }
+
+  .brand-name {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+
+  .brand-zh {
+    font-family: "Source Han Serif SC", "Noto Serif SC", Georgia, serif;
+    font-weight: 900;
+    font-size: 34px;
+    line-height: 1;
+    letter-spacing: 1px;
+    color: var(--ink);
+  }
+
+  .brand-en {
+    font-family: Georgia, "Noto Serif SC", serif;
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.4px;
+    color: var(--jade);
+  }
+
+  .hero {
+    align-self: center;
+    padding-top: 6px;
+  }
+
+  h1 {
+    margin: 0;
+    font-family: "Source Han Serif SC", "Noto Serif SC", Georgia, serif;
+    font-weight: 900;
+    font-size: 62px;
+    line-height: 1.18;
+    letter-spacing: -0.8px;
+    color: var(--ink);
+  }
+
+  .en-title {
+    margin: 18px 0 0;
+    font-family: Georgia, "Noto Serif SC", serif;
+    font-weight: 700;
+    font-size: 38px;
+    line-height: 1.16;
+    letter-spacing: -0.7px;
+    color: var(--jade);
+  }
+
+  .lead {
+    margin: 26px 0 0;
+    font-size: 21px;
+    font-weight: 500;
+    line-height: 1.55;
+    color: var(--muted);
+  }
+
+  .facts {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    padding-top: 22px;
+    border-top: 1px solid var(--divider);
+    font-size: 19px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+
+  .facts span + span {
+    padding-left: 22px;
+    border-left: 1px solid var(--divider);
+  }
+
+  .facts .anchor {
+    color: var(--jade);
+  }
+
+  /* ---- Right: Bilingual Acoustic Soundstage ---- */
+  .stage {
+    height: var(--card-height);
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    background: var(--stage);
+    border-left: 1px solid var(--divider);
+  }
+
+  .script-box {
+    padding: 44px 44px 8px;
+    background: var(--stage);
+  }
+
+  .script-wrap {
+    padding-left: 20px;
+    border-left: 4px solid var(--jade);
+  }
+
+  .script-zh {
+    margin: 0;
+    font-family: "Source Han Serif SC", "Noto Serif SC", Georgia, serif;
+    font-weight: 700;
+    font-size: 22px;
+    line-height: 1.45;
+    color: var(--ink);
+  }
+
+  .script-en {
+    margin: 9px 0 0;
+    font-family: Georgia, "Noto Serif SC", serif;
+    font-weight: 400;
+    font-size: 20px;
+    line-height: 1.42;
+    color: var(--muted);
+  }
+
+  .wave-stage {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    height: 100%;
+    min-height: 146px;
+    background: var(--stage);
+  }
+
+  .wave-stage svg {
+    display: block;
+    width: 100%;
+    height: 162px;
+  }
+
+  .voices {
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+    padding: 20px 38px 44px;
+    background: var(--stage);
+    border-top: 1px solid #e5efeb;
+  }
+
+  .voice-row {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding: 12px 16px 12px 14px;
+    border-radius: 14px;
+    background: var(--stage);
+    border: 1px solid #e2ece8;
+  }
+
+  .voice-row.active {
+    background: var(--jade-soft);
+    border-color: var(--jade-line);
+  }
+
+  .bars {
+    width: 48px;
+    height: 48px;
+    border-radius: 13px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    flex: none;
+  }
+
+  .bars i {
+    display: block;
+    width: 3px;
+    border-radius: 3px;
+    background: currentColor;
+  }
+
+  .bars.jade {
+    background: #d5f0e4;
+    color: #097257;
+  }
+
+  .bars.violet {
+    background: #eee8fc;
+    color: #6d4eb0;
+  }
+
+  .bars.amber {
+    background: #ffede1;
+    color: #b5581e;
+  }
+
+  .voice-meta {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .voice-head {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    line-height: 1.25;
+  }
+
+  .voice-title {
+    font-size: 21px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  .voice-en {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--jade);
+  }
+
+  .voice-sub {
+    margin-top: 4px;
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 1.3;
+    color: var(--muted);
+  }
+
+  .voice-row.active .voice-sub {
+    color: #06523e;
+  }
+
+  .voice-sub.langs {
+    word-spacing: 3px;
+  }
+
+  .play-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    border: 1.5px solid #c5dbd3;
+    background: #ffffff;
+    color: var(--jade);
+  }
+
+  .voice-row.active .play-btn {
+    background: var(--jade);
+    border-color: var(--jade);
+    color: #ffffff;
+  }
+</style>
+</head>
+<body>
+  <main class="card">
+    <section class="editorial">
+      <div class="brand">
+        <div class="seal" aria-hidden="true">
+          <span class="bk bk-l"></span>
+          <span class="char">声</span>
+          <span class="bk bk-r"></span>
+        </div>
+        <div class="brand-name">
+          <span class="brand-zh">易声</span>
+          <span class="brand-en">EasyVoice</span>
+        </div>
+      </div>
+
+      <div class="hero">
+        <h1>本地声音克隆与配音</h1>
+        <p class="en-title" lang="en">Offline Voice Cloning<br />&amp; Subtitle Dubbing</p>
+        <p class="lead">免费开源，不传云端，Windows 解压双击即用</p>
+      </div>
+
+      <footer class="facts">
+        <span class="anchor">Qwen3-TTS</span>
+        <span>100% Offline</span>
+        <span>Free &amp; MIT</span>
+      </footer>
+    </section>
+
+    <aside class="stage" aria-label="Bilingual voice synthesis studio preview">
+      <div class="script-box">
+        <div class="script-wrap">
+          <p class="script-zh">录十秒人声，即可在本地自然朗读十种语言。</p>
+          <p class="script-en" lang="en">Clone a voice from a 10s clip and speak locally.</p>
+        </div>
+      </div>
+
+      <div class="wave-stage" aria-hidden="true">
+        <svg viewBox="0 0 584 184" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="bandWash" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#ffffff" />
+              <stop offset="50%" stop-color="#eef9f5" />
+              <stop offset="100%" stop-color="#ffffff" />
+            </linearGradient>
+          </defs>
+          <rect width="584" height="184" fill="url(#bandWash)" />
+          <line x1="0" y1="92" x2="584" y2="92" stroke="#dfeee8" stroke-width="1" />
+          <!-- 19-strand signature silk acoustic ribbon -->
+          <g stroke-linecap="round" stroke-width="1.45">
+            <path stroke="#09795d" opacity="0.90" d="M-8 92 C60 92 78 24 142 84 S224 162 286 84 S358 10 422 80 S510 134 550 92 L592 92" />
+            <path stroke="#0b8365" opacity="0.86" d="M-8 92 C60 92 78 28 142 85.8 S224 157.5 286 82.2 S358 16 422 82.8 S510 129.5 550 92 L592 92" />
+            <path stroke="#0e8d6d" opacity="0.82" d="M-8 92 C60 92 78 32 142 87.6 S224 153 286 80.4 S358 22 422 85.6 S510 125 550 92 L592 92" />
+            <path stroke="#109775" opacity="0.78" d="M-8 92 C60 92 78 36 142 89.4 S224 148.5 286 78.6 S358 28 422 88.4 S510 120.5 550 92 L592 92" />
+            <path stroke="#12a17e" opacity="0.76" d="M-8 92 C60 92 78 40 142 91.2 S224 144 286 76.8 S358 34 422 91.2 S510 116 550 92 L592 92" />
+            <path stroke="#15a786" opacity="0.74" d="M-8 92 C60 92 78 44 142 93 S224 139.5 286 75 S358 40 422 94 S510 111.5 550 92 L592 92" />
+            <path stroke="#19ac8e" opacity="0.72" d="M-8 92 C60 92 78 48 142 94.8 S224 135 286 73.2 S358 46 422 96.8 S510 107 550 92 L592 92" />
+            <path stroke="#1eae96" opacity="0.70" d="M-8 92 C60 92 78 52 142 96.6 S224 130.5 286 71.4 S358 52 422 99.6 S510 102.5 550 92 L592 92" />
+            <path stroke="#24af9d" opacity="0.70" d="M-8 92 C60 92 78 56 142 98.4 S224 126 286 69.6 S358 58 422 102.4 S510 98 550 92 L592 92" />
+            <path stroke="#2baea5" opacity="0.70" d="M-8 92 C60 92 78 60 142 100.2 S224 121.5 286 67.8 S358 64 422 105.2 S510 93.5 550 92 L592 92" />
+            <path stroke="#33adac" opacity="0.70" d="M-8 92 C60 92 78 64 142 102 S224 117 286 66 S358 70 422 108 S510 89 550 92 L592 92" />
+            <path stroke="#3babb3" opacity="0.70" d="M-8 92 C60 92 78 68 142 103.8 S224 112.5 286 64.2 S358 76 422 110.8 S510 84.5 550 92 L592 92" />
+            <path stroke="#43a9b7" opacity="0.70" d="M-8 92 C60 92 78 72 142 105.6 S224 108 286 62.4 S358 82 422 113.6 S510 80 550 92 L592 92" />
+            <path stroke="#49a8b8" opacity="0.72" d="M-8 92 C60 92 78 76 142 107.4 S224 103.5 286 60.6 S358 88 422 116.4 S510 75.5 550 92 L592 92" />
+            <path stroke="#4aa5b9" opacity="0.74" d="M-8 92 C60 92 78 80 142 109.2 S224 99 286 58.8 S358 94 422 119.2 S510 71 550 92 L592 92" />
+            <path stroke="#459eb4" opacity="0.76" d="M-8 92 C60 92 78 84 142 111 S224 94.5 286 57 S358 100 422 122 S510 66.5 550 92 L592 92" />
+            <path stroke="#3f96ae" opacity="0.80" d="M-8 92 C60 92 78 88 142 112.8 S224 90 286 55.2 S358 106 422 124.8 S510 62 550 92 L592 92" />
+            <path stroke="#398ea8" opacity="0.84" d="M-8 92 C60 92 78 92 142 114.6 S224 85.5 286 53.4 S358 112 422 127.6 S510 57.5 550 92 L592 92" />
+            <path stroke="#3385a1" opacity="0.88" d="M-8 92 C60 92 78 96 142 116.4 S224 81 286 51.6 S358 118 422 130.4 S510 53 550 92 L592 92" />
+          </g>
+        </svg>
+      </div>
+
+      <div class="voices">
+        <div class="voice-row active">
+          <div class="bars jade" aria-hidden="true">
+            <i style="height: 11px"></i>
+            <i style="height: 22px"></i>
+            <i style="height: 28px"></i>
+            <i style="height: 18px"></i>
+            <i style="height: 12px"></i>
+          </div>
+          <div class="voice-meta">
+            <div class="voice-head">
+              <span class="voice-title">声音克隆</span>
+              <span class="voice-en" lang="en">Voice Cloning</span>
+            </div>
+            <div class="voice-sub">10 秒清晰人声克隆 / Clone from a 10s clip</div>
+          </div>
+          <div class="play-btn" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor">
+              <path d="M3.2 2.1L12.1 7L3.2 11.9V2.1Z" />
+            </svg>
+          </div>
+        </div>
+
+        <div class="voice-row">
+          <div class="bars violet" aria-hidden="true">
+            <i style="height: 14px"></i>
+            <i style="height: 26px"></i>
+            <i style="height: 18px"></i>
+            <i style="height: 24px"></i>
+            <i style="height: 11px"></i>
+          </div>
+          <div class="voice-meta">
+            <div class="voice-head">
+              <span class="voice-title">10 语种朗读</span>
+              <span class="voice-en" lang="en">10 Languages</span>
+            </div>
+            <div class="voice-sub langs">中文 EN 日本語 한국어 DE FR RU ES PT IT</div>
+          </div>
+          <div class="play-btn" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor">
+              <path d="M3.2 2.1L12.1 7L3.2 11.9V2.1Z" />
+            </svg>
+          </div>
+        </div>
+
+        <div class="voice-row">
+          <div class="bars amber" aria-hidden="true">
+            <i style="height: 10px"></i>
+            <i style="height: 20px"></i>
+            <i style="height: 26px"></i>
+            <i style="height: 15px"></i>
+            <i style="height: 21px"></i>
+          </div>
+          <div class="voice-meta">
+            <div class="voice-head">
+              <span class="voice-title">多角色字幕配音</span>
+              <span class="voice-en" lang="en">Subtitle Dubbing</span>
+            </div>
+            <div class="voice-sub">SRT / VTT 分角色配音 &amp; MP4 export</div>
+          </div>
+          <div class="play-btn" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor">
+              <path d="M3.2 2.1L12.1 7L3.2 11.9V2.1Z" />
+            </svg>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+</body>
+</html>
